@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # R4b:修正 Raon-OpenTTS 的 MCD。
-#   發現:Raon 的 mcd.csv 是在 raon 環境算的(r_synth.py),同一個音檔在 tts 環境(論文其他系統的環境)重算,
-#   每句差約 1.6–2.0 dB;Matcha-TTS 在 tts 環境重算只差 0.01–0.02 dB。
-#   1. 先在兩個環境各算同 3 個音檔,並列出套件版本,確認差異來自環境
-#   2. 所有 Raon 資料夾都在 tts 環境從音檔重算:不濾波的 MCD(取代 mcd.csv,原檔改名 mcd_orig.csv)與 8 kHz 以下的 mcd16.csv
-#   3. 重出總表:全頻帶 MCD(final_full_<腔>.md)與 8 kHz 以下 MCD(final_<腔>.md)
-#   bash r_mcd_raon.sh       (只用 CPU,約 1 小時;JOBS=8 可加快)
+#   發現:Raon 的 mcd.csv(r_synth.py 在合成當下用浮點波形算)和「從存檔的 16 位元音檔重算」每句差約 1.5 dB;
+#   Matcha-TTS 同樣重算只差 0.01–0.02 dB。兩個環境的套件版本相同、重算結果也相同,所以不是環境造成的。
+#   較可能的原因:Raon 是 16 kHz,升到 22.05 kHz 後 8–11 kHz 幾乎沒有能量;全頻帶的梅爾倒頻譜會被這段
+#   「近乎無聲的頻帶」主導,存成 16 位元時加入的量化雜訊(或再加極小雜訊)就讓 MCD 明顯改變。
+#   所以 Raon 的全頻帶 MCD 不可靠、也不可比;論文只用 8 kHz 以下的 MCD(mcd16.csv,所有系統與真人錄音同樣濾波)。
+#   1. 在兩個環境各算同 3 個音檔,並列出套件版本
+#   2. 所有 Raon 資料夾都從音檔重算:不濾波的 MCD(取代 mcd.csv,原檔改名 mcd_orig.csv)與 8 kHz 以下的 mcd16.csv
+#   3. 重出總表:全頻帶 MCD(final_full_<腔>.md,Raon 僅供參考)與 8 kHz 以下 MCD(final_<腔>.md)
+#   bash r_mcd_raon.sh       (只用 CPU,約 15 分鐘;JOBS=8 可加快)
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 H=${HAKKA_ROOT:-$HOME/hakka_tts}; E=$H/exp_c/eval; O=$H/exp_c/r

@@ -9,8 +9,8 @@
 輸出:<eval>/wav/<檔名>_g<種子>.wav(轉成 22.05 kHz,與其他系統相同)、bounds/<檔名>.json(沒有逐音素時長,
 frames 為 null,d1_compare.py 會略過 attn 相關的比較)、mcd.csv、raon_info.json。
 MCD 注意:模型與聲碼器都是 16 kHz,8 kHz 以上沒有能量;MCD 與 22.05 kHz 的系統不完全可比。
-另外這裡的 MCD 是在 raon 環境算的,與 tts 環境算的系統不一致(每句約差 1.6–2.0 dB);
-論文用的數字一律由 r_mcd_raon.sh 在 tts 環境從音檔重算(mcd.csv 全頻帶、mcd16.csv 8 kHz 以下)。
+另外這裡的 MCD 是用合成當下的浮點波形算的,和從 16 位元存檔重算的結果每句差約 1.5 dB(8–11 kHz 近乎無聲,
+全頻帶 MCD 對雜訊底很敏感);論文用的數字一律由 r_mcd_raon.sh 從音檔重算,並只用 8 kHz 以下的 mcd16.csv。
 
     python r_synth.py --exp raon_fair1h_sixian_s1234 --which step20000 --dialect sixian --name raon_sixian_step20000
 """
