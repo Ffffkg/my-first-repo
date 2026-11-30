@@ -61,6 +61,10 @@ def main():
     ap.add_argument("--dirs", nargs="+", required=True)
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--rewrite-raw", action="store_true",
+                    help="同時在這個環境從音檔重算「不濾波」的 MCD,取代 mcd.csv(原檔改名 mcd_orig.csv);"
+                         "給 Raon-OpenTTS 用:它的 mcd.csv 是在 raon 環境算的,與 tts 環境算的系統不一致")
+    ap.add_argument("--probe", type=int, default=0, help="只印前 N 個音檔「從音檔重算的 MCD」與 mcd.csv,不寫檔(比較兩個環境用)")
     args = ap.parse_args()
     real = {}
     for line in open(C.filelist("joint", args.dialect, "test"), encoding="utf-8"):
@@ -68,6 +72,23 @@ def main():
             w = Path(line.split("|")[0])
             real[w.stem] = w if w.is_absolute() else C.MATCHA / w
     dirs = [Path(d).expanduser() for d in args.dirs]
+    if args.probe:
+        init()
+        d = dirs[0]
+        c = read_cols(d / ("mcd_orig.csv" if (d / "mcd_orig.csv").exists() else "mcd.csv"))
+        for i in range(args.probe):
+            st, gs = str(c["stem"][i]), int(c["gen_seed"][i])
+            m = mcd_job((d / "wav" / f"{st}_g{gs}.wav", mcep((real[st], False)), False))
+            print(f"  {d.name} {st}_g{gs}:從音檔重算 {m:.3f}、原本 {float(c['mcd'][i]):.3f}")
+        import importlib.metadata as md
+        vers = []
+        for pkg in ("numpy", "scipy", "librosa", "pyworld", "pysptk", "soundfile", "numba", "fastdtw"):
+            try:
+                vers.append(f"{pkg} {md.version(pkg)}")
+            except md.PackageNotFoundError:
+                pass
+        print("  套件版本:" + "、".join(vers))
+        return
     todo = [d for d in dirs if args.force or not (d / "mcd16.csv").exists()]
     print(f"{len(dirs)} 個資料夾,{len(todo)} 個要算")
     if not todo:
@@ -82,7 +103,16 @@ def main():
             st = np.asarray(c["stem"]).astype(str)
             gs = c["gen_seed"].astype(int)
             wavs = [d / "wav" / f"{s}_g{g}.wav" for s, g in zip(st, gs)]
-            if ref_raw is None:                     # 檢查:不濾波時應重現 mcd.csv
+            if args.rewrite_raw:                    # 不濾波的 MCD 也在這個環境從音檔重算(取代 mcd.csv)
+                rr = dict(zip(sorted(set(st)), pool.map(mcep, [(real[s], False) for s in sorted(set(st))])))
+                raw = pool.map(mcd_job, [(w, rr[s], False) for w, s in zip(wavs, st)], chunksize=8)
+                if not (d / "mcd_orig.csv").exists():
+                    (d / "mcd.csv").rename(d / "mcd_orig.csv")
+                write_rows(d / "mcd.csv", [{"stem": s, "spk": int(sp), "gender": g, "gen_seed": int(gg), "mcd": v}
+                                           for s, sp, g, gg, v in zip(st, c["spk"], np.asarray(c["gender"]).astype(str), gs, raw)])
+                print(f"  {d.name}:不濾波 MCD(從音檔重算)平均 {np.mean(raw):.3f} dB(raon 環境算的 {c['mcd'].astype(float).mean():.3f})")
+                c = dict(c, mcd=np.array(raw))
+            elif ref_raw is None:                   # 檢查:不濾波時應重現 mcd.csv
                 chk = list(range(min(5, len(wavs))))
                 rr = dict(zip(st[chk], pool.map(mcep, [(real[s], False) for s in st[chk]])))
                 got = pool.map(mcd_job, [(wavs[i], rr[st[i]], False) for i in chk])
