@@ -68,13 +68,19 @@ def main():
     ap.add_argument("--no-mcd", action="store_true")
     ap.add_argument("--name", required=True)
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--arch", default="raon", choices=("raon", "xtts"),
+                    help="xtts:自迴歸語音 token 模型,沒有整句總長可給(--total 無效),長度由模型自己決定")
     args = ap.parse_args()
     import soundfile as sf
     import torch
     import torchaudio.functional as AF
     from hakka_c.pua import resolve_pua_map
 
-    ckpt = R.find_raon_ckpt(args.exp, args.which)
+    if args.arch == "xtts":
+        from hakka_c import xtts_io as X
+        ckpt = X.find_ckpt(args.exp)
+    else:
+        ckpt = R.find_raon_ckpt(args.exp, args.which)
     out = C.OUT_ROOT / "eval" / args.name
     (out / "wav").mkdir(parents=True, exist_ok=True)
     (out / "bounds").mkdir(exist_ok=True)
@@ -119,8 +125,12 @@ def main():
     seeds = [int(s) for s in args.gen_seeds.split(",")]
     print(f"checkpoint {ckpt}\n句子 {len(todo)} × 生成種子 {len(seeds)};總長 {args.total};略過 {dict(why) or '無'}\n輸出 {out}")
 
-    model, _, step = R.load_finetuned(ckpt, args.device)
-    voc = R.load_vocoder(args.device)
+    if args.arch == "xtts":
+        model, step, voc = X.load_model(ckpt, args.device), None, None
+        cond = {s: model.get_conditioning_latents(audio_path=[p["wav"]]) for s, p in prompts.items()}
+    else:
+        model, _, step = R.load_finetuned(ckpt, args.device)
+        voc = R.load_vocoder(args.device)
     ev = None
     if not args.no_mcd:
         sys.path.insert(0, str(C.ANALYSIS))
@@ -128,12 +138,14 @@ def main():
     prompt_audio = {s: sf.read(p["wav16"], dtype="float32")[0] for s, p in prompts.items()}
     mcd_rows, info, t0 = [], [], time.time()
     for j, r in enumerate(todo):
-        if args.total == "oracle":
+        if args.arch == "xtts":
+            gen = None
+        elif args.total == "oracle":
             gen = R.mel_frames(round(r["sec"] * R.SR16))
         else:
             gen = round(R.rate_seconds(rate, r["spk"], r["text"]) * R.FPS16)
         json.dump({"stem": r["stem"], "names": r["names"], "frames": None, "syllables": r["syllables"],
-                   "params": {"arch": "raon", "total": args.total, "gen_frames": gen}},
+                   "params": {"arch": args.arch, "total": None if args.arch == "xtts" else args.total, "gen_frames": gen}},
                   open(out / "bounds" / f"{r['stem']}.json", "w"), ensure_ascii=False)
         ref = None
         if ev is not None:
@@ -143,8 +155,15 @@ def main():
             ref = mc_ref
         p = prompts[r["spk"]]
         for gs in seeds:
-            w16 = R.synthesize(model, voc, prompt_audio[r["spk"]], p["text"], r["text"], gen, gs, args.device)
-            syn = AF.resample(torch.from_numpy(w16), R.SR16, C.SR).numpy().astype(np.float64)
+            if args.arch == "xtts":
+                torch.manual_seed(gs)
+                lat, emb = cond[r["spk"]]
+                o = model.inference(r["text"], X.LANG, lat, emb)
+                syn = AF.resample(torch.as_tensor(np.asarray(o["wav"], dtype=np.float32)), X.SR_OUT, C.SR)
+                syn = syn.clamp(-1, 1).numpy().astype(np.float64)
+            else:
+                w16 = R.synthesize(model, voc, prompt_audio[r["spk"]], p["text"], r["text"], gen, gs, args.device)
+                syn = AF.resample(torch.from_numpy(w16), R.SR16, C.SR).numpy().astype(np.float64)
             sf.write(out / "wav" / f"{r['stem']}_g{gs}.wav", syn, C.SR)
             info.append({"stem": r["stem"], "gen_seed": gs, "gen_frames": gen, "syn_sec": round(len(syn) / C.SR, 4),
                          "ref_sec": r["sec"]})
@@ -160,7 +179,7 @@ def main():
         m = np.array([x["mcd"] for x in mcd_rows])
         print(f"MCD 平均 {m.mean():.3f} dB(16 kHz 模型,與 22.05 kHz 系統不完全可比)")
     rel = np.array([x["syn_sec"] / x["ref_sec"] for x in info])
-    json.dump({"exp": args.exp, "ckpt": str(ckpt), "step": step, "total": args.total, "split": args.split,
+    json.dump({"exp": args.exp, "arch": args.arch, "ckpt": str(ckpt), "step": step, "total": args.total, "split": args.split,
                "n_utts": len(todo), "seeds": seeds, "len_ratio_mean": float(rel.mean()),
                "len_ratio_abs_err_pct": float(100 * np.abs(rel - 1).mean()), "rows": info},
               open(out / "raon_info.json", "w"), indent=1, ensure_ascii=False)

@@ -18,6 +18,10 @@ sys_dirs() {
         dir=raon${tag}_${d}$(_sfx "$s")_step$(tail -1 "$pick")$oracle
         [ -f "$E/$dir/syllables_wave.csv" ] && out+="$E/$dir," || echo "  (找不到 $dir)" >&2
         continue ;;
+      xtts)
+        dir=xtts_${d}$(_sfx "$s")
+        [ -f "$E/$dir/syllables_wave.csv" ] && out+="$E/$dir," || echo "  (找不到 $dir)" >&2
+        continue ;;
       *) echo "  (不認得的系統 $k)" >&2; return 1 ;;
     esac
     dir=${k}_${d}$(_sfx "$s")_step$st
