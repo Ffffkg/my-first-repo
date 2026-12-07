@@ -13,9 +13,10 @@
 %   - New: same-token reconciliation (Delta Gap), vowel/speaker/context controls,
 %     overlapping-reference-duration check, seed-level intervals, four-architecture check
 %     (VITS, Raon-OpenTTS, XTTS v2), explicit limitations.
-%   - Table 6 replaced by a two-column table (model-assigned vs waveform); Fig. 2 (tone
+%   - Main results table now single-column (model-assigned vs waveform); Fig. 2 (tone
 %     realization), Table 3 (tone inventory), Fig. 3 (Delta Bias) and Fig. 4 (metrics vs scale)
 %     removed to stay within four pages; their key numbers are kept in the text.
+%   - Layout: every table/figure is [H], placed right after the paragraph that first cites it.
 %   - Second annotator: \secondannotatorfalse by default. Switch to \secondannotatortrue ONLY if
 %     the B_kenfang boundaries were labeled independently (without MFA or expert boundaries visible).
 % ============================================================
@@ -26,6 +27,7 @@
 \setlength{\abovecaptionskip}{1pt}
 \setlength{\belowcaptionskip}{1pt}
 \setlength{\parindent}{0pt}
+\raggedbottom  % [H] floats: leave leftover space at the column bottom instead of stretching gaps between paragraphs
 \newcommand{\minipargap}{\par\vspace{0.65ex}}
 \newcommand{\TODO}[1]{\textbf{\textcolor{red}{[TODO: #1]}}}
 % Superscripts for the two measurements of synthesized vowel duration.
@@ -136,7 +138,7 @@ were resampled to 22.05\,kHz. Corpus and training-data sizes were summarized in
 Table~\ref{tab:data}. The benchmark acoustic model was Matcha-TTS \cite{matcha}, a
 flow-matching TTS system with an explicit duration predictor.
 
-\begin{table}[!ht]
+\begin{table}[H]
 \centering
 \caption{Corpus and training-data summary (hours)}
 \label{tab:data}
@@ -160,7 +162,7 @@ prompt text in the training and held-out sets. The prompt card was therefore use
 splitting unit, and disjointness was verified programmatically at both the prompt-card and
 utterance-text levels (Table~\ref{tab:splits}; parentheses give prompt-card counts).
 
-\begin{table}[!ht]
+\begin{table}[H]
 \centering
 \caption{Prompt-disjoint split statistics (utterances; prompt cards)}
 \label{tab:splits}
@@ -229,7 +231,7 @@ without z-scored vowel duration (balanced class weights, prompt-disjoint partiti
 with 2,000 paired-bootstrap replicates). Adding duration improved AUC in both varieties
 (Table~\ref{tab:auc}), so vowel duration carried information beyond the F0 contour.
 
-\begin{table}[!ht]
+\begin{table}[H]
 \centering
 \caption{Entering- vs.\ non-entering classification AUC with F0 and duration features}
 \label{tab:auc}
@@ -312,35 +314,7 @@ Overall & 40 & 5.5 & 0.982 & $+23.3$ & $+21.1$ & $[+11.8,+30.1]$\\
 \section{Experiments and Results}
 \label{sec:results}
 
-\begin{table*}[!t]
-\centering
-\caption{Benchmark across nested training subsets: model-assigned (M) versus
-waveform-measured (W) vowel durations on the same tokens (ms). $\Delta$Gap: entering
-minus non-entering gap between the two measures (all 95\% CIs above zero); $r$: correlation
-of $\hat d\Mx$ and $\hat d\Wx$ for entering vowels}
-\label{tab:main}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{0.92}
-\begin{tabular}{llcccccccc}
-\toprule
-Variety & Hours & MCD (dB)$\downarrow$ & F0-RMSE (st)$\downarrow$ & ET-VBias\,M & ET-VBias\,W &
-$\Delta$Bias\,M & $\Delta$Bias\,W [95\% CI] & $\Delta$Gap & $r$\\
-\midrule
-Sixian & 1    & 6.48 & 2.31 & $+24.6$ & $+0.3$ & $+9.4$  & $+1.8\,[-2.6,+6.3]$  & $+7.5$  & 0.38\\
-Sixian & 5    & 5.74 & 2.22 & $+35.0$ & $-0.1$ & $+12.3$ & $-3.7\,[-7.2,-0.4]$  & $+16.1$ & 0.57\\
-Sixian & 10   & 5.95 & 2.15 & $+5.6$  & $-2.0$ & $+5.5$  & $-1.6\,[-4.1,+1.0]$  & $+7.1$  & 0.66\\
-Sixian & 30   & 5.87 & 2.16 & $+31.6$ & $+1.2$ & $+14.5$ & $+2.3\,[-0.3,+4.9]$  & $+12.2$ & 0.64\\
-Sixian & 48.0 & 5.85 & 2.12 & $+23.3$ & $-3.7$ & $+23.5$ & $+2.1\,[-0.8,+5.2]$  & $+21.5$ & 0.62\\
-\midrule
-Hailu  & 1    & 6.34 & 2.11 & $+22.3$ & $-6.2$ & $+14.0$ & $-5.7\,[-11.5,+0.5]$ & $+19.6$ & 0.71\\
-Hailu  & 5    & 6.27 & 1.96 & $+16.9$ & $-3.0$ & $+16.8$ & $+2.9\,[-2.2,+8.4]$  & $+14.0$ & 0.61\\
-Hailu  & 10   & 5.94 & 1.90 & $+18.0$ & $-0.3$ & $+17.7$ & $+1.0\,[-4.5,+6.0]$  & $+16.8$ & 0.55\\
-Hailu  & 30   & 6.23 & 2.10 & $+17.0$ & $-2.5$ & $+9.8$  & $-1.7\,[-6.2,+2.9]$  & $+11.5$ & 0.66\\
-Hailu  & 47.2 & 5.94 & 1.89 & $+18.8$ & $-1.8$ & $+19.9$ & $-1.8\,[-6.4,+3.0]$  & $+21.7$ & 0.55\\
-\bottomrule
-\end{tabular}
-\end{table*}
+
 
 \subsection{Model-assigned versus waveform-measured bias}
 Larger training sets generally improved MCD and F0-RMSE (Table~\ref{tab:main}). Model-assigned
@@ -353,6 +327,39 @@ $+1.2$\,ms. Nine of the ten $\Delta$Bias\,W intervals included zero, and the rem
 model-assigned allocation overstated entering vowels more than non-entering vowels, and this
 difference accounted for the model-assigned excess. The two measures were only moderately
 correlated for entering vowels ($r=0.38$--$0.71$).
+
+\begin{table}[H]
+\centering
+\caption{Benchmark across nested training subsets: model-assigned (M) versus
+waveform-measured (W) vowel durations on the same tokens (ms). $\Delta$Gap: entering
+minus non-entering gap between the two measures (all 95\% CIs above zero); $r$:
+correlation of $\hat d\Mx$ and $\hat d\Wx$ for entering vowels}
+\label{tab:main}
+\scriptsize
+\setlength{\tabcolsep}{1.6pt}
+\renewcommand{\arraystretch}{0.92}
+\begin{tabular}{lcccccccc}
+\toprule
+ & MCD & F0-RMSE & \multicolumn{2}{c}{ET-VBias} & \multicolumn{2}{c}{$\Delta$Bias} & & \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Hours & (dB)$\downarrow$ & (st)$\downarrow$ & M & W & M & W [95\% CI] & $\Delta$Gap & $r$\\
+\midrule
+\multicolumn{9}{l}{\textit{Sixian}}\\
+1    & 6.48 & 2.31 & $+24.6$ & $+0.3$ & $+9.4$  & $+1.8\,[-2.6,+6.3]$  & $+7.5$  & 0.38\\
+5    & 5.74 & 2.22 & $+35.0$ & $-0.1$ & $+12.3$ & $-3.7\,[-7.2,-0.4]$  & $+16.1$ & 0.57\\
+10   & 5.95 & 2.15 & $+5.6$  & $-2.0$ & $+5.5$  & $-1.6\,[-4.1,+1.0]$  & $+7.1$  & 0.66\\
+30   & 5.87 & 2.16 & $+31.6$ & $+1.2$ & $+14.5$ & $+2.3\,[-0.3,+4.9]$  & $+12.2$ & 0.64\\
+48.0 & 5.85 & 2.12 & $+23.3$ & $-3.7$ & $+23.5$ & $+2.1\,[-0.8,+5.2]$  & $+21.5$ & 0.62\\
+\midrule
+\multicolumn{9}{l}{\textit{Hailu}}\\
+1    & 6.34 & 2.11 & $+22.3$ & $-6.2$ & $+14.0$ & $-5.7\,[-11.5,+0.5]$ & $+19.6$ & 0.71\\
+5    & 6.27 & 1.96 & $+16.9$ & $-3.0$ & $+16.8$ & $+2.9\,[-2.2,+8.4]$  & $+14.0$ & 0.61\\
+10   & 5.94 & 1.90 & $+18.0$ & $-0.3$ & $+17.7$ & $+1.0\,[-4.5,+6.0]$  & $+16.8$ & 0.55\\
+30   & 6.23 & 2.10 & $+17.0$ & $-2.5$ & $+9.8$  & $-1.7\,[-6.2,+2.9]$  & $+11.5$ & 0.66\\
+47.2 & 5.94 & 1.89 & $+18.8$ & $-1.8$ & $+19.9$ & $-1.8\,[-6.4,+3.0]$  & $+21.7$ & 0.55\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Vowel identity, context, and short-segment controls}
 To address the systematic differences between the two categories, the waveform-measured
@@ -383,7 +390,7 @@ XTTS v2 \cite{xtts}, which autoregressively generates speech tokens without a du
 predictor (GPT fine-tuned; 94.8--99.0\% of outputs aligned). Only VITS-Hailu showed a
 significantly positive $\Delta$Bias\,W.
 
-\begin{table}[!ht]
+\begin{table}[H]
 \centering
 \caption{Waveform-measured bias at 1\,h across architectures (ms; three training seeds;
 95\% CIs for $\Delta$Bias\,W). Matcha-TTS here used a fixed 40k-step schedule}
