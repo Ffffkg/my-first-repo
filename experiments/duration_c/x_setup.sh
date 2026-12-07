@@ -25,7 +25,8 @@ for p in ("torch", "torchaudio", "numpy"):
         pass
 PY
 echo "  鎖定版本:$(tr '\n' ' ' < /tmp/xtts_constraints.txt)"
-pip install -q -c /tmp/xtts_constraints.txt "coqui-tts>=0.27,<0.29" "huggingface_hub>=0.36"
+# transformers 5.x 把 past_key_values 改成 cache,coqui-tts 0.28 的 XTTS 生成會壞掉 → 固定 4.x
+pip install -q -c /tmp/xtts_constraints.txt "coqui-tts>=0.27,<0.29" "huggingface_hub>=0.36" "transformers>=4.57,<5"
 # coqui-tts 在 torch >= 2.9 會檢查 torchcodec 是否安裝。PyPI 的版本是 CUDA 13 編譯,與 cu128 的 torch 載入不了,
 # 改裝 PyTorch 官方 cu128 套件庫的版本;裝不上就用 PyPI 版(只為通過檢查)。實際讀音檔一律用 soundfile(xtts_io.patch_cleaners)。
 CU=$(python -c "import torch; print('cu' + torch.version.cuda.replace('.', ''))")
@@ -33,7 +34,7 @@ pip uninstall -y -q torchcodec 2>/dev/null || true
 pip install -q -c /tmp/xtts_constraints.txt torchcodec --index-url "https://download.pytorch.org/whl/$CU" \
   || pip install -q -c /tmp/xtts_constraints.txt torchcodec
 python -c "import torchcodec.decoders; print('  torchcodec 可載入')" 2>/dev/null || echo "  (torchcodec 無法載入;不影響,讀音檔用 soundfile)"
-python -c "import torch, TTS; print('  torch', torch.__version__, 'CUDA', torch.cuda.is_available(), 'coqui-tts', TTS.__version__)"
+python -c "import torch, TTS, transformers; print('  torch', torch.__version__, 'CUDA', torch.cuda.is_available(), 'coqui-tts', TTS.__version__, 'transformers', transformers.__version__)"
 
 echo "===== 2. 官方 XTTS v2 檔案"
 mkdir -p "$X/base"
