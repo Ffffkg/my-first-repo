@@ -1037,3 +1037,36 @@ def test_r_mcd16_band():
     lo, hi = np.sin(2 * np.pi * 4000 * t), np.sin(2 * np.pi * 10000 * t)
     assert len(band16(lo)) == len(lo)
     assert np.std(band16(lo)[2000:-2000]) > 0.95 * np.std(lo) and np.std(band16(hi)[2000:-2000]) < 0.05
+
+
+def test_rb_analysis_short_segment_control(tmp_path):
+    """合成資料:偏差只來自「短音段被高估」(與入聲無關)→ 原始 ΔBias > 0,但加參考時長的迴歸與配對 ≈ 0;
+    另一組資料真的有入聲效果 +15 ms → 調整後仍約 +15。"""
+    sys.path.insert(0, str(ROOT))
+    import rb_analysis as RB
+    from hakka_c.csvio import write_rows
+    rng = np.random.default_rng(0)
+
+    def make(d, et_effect):
+        rows = []
+        for u in range(120):
+            for k in range(12):
+                et = int(rng.random() < 0.25)
+                vow = rng.choice(["a", "i", "o"])
+                ref = rng.normal(80 if et else 130, 25)
+                pred = ref + 0.4 * (110 - ref) + et_effect * et + rng.normal(0, 8)
+                rows.append({"stem": f"XF-{u}", "spk": u % 2, "entering": et, "ref_ms": ref, "pred_ms": pred,
+                             "nuc_phone": vow, "word": "s" + vow + ("d5" if et else "24"), "prepausal": int(k == 11)})
+        d.mkdir()
+        write_rows(d / "syllables_wave.csv", rows)
+        return RB.load([d])
+    RB.B = 200
+    c0 = make(tmp_path / "null", 0.0)
+    s = RB.basic(c0)
+    assert s["delta_bias"][0] > 10                                       # 原始差距看起來很大
+    (e_ref, _), (m, cov) = RB.reg_effect(c0, True), RB.cem(c0)
+    assert abs(e_ref[0]) < 3 and e_ref[1] < 0 < e_ref[2]                 # 控制參考時長後消失
+    assert abs(m[0]) < 4 and cov > 0.5
+    c1 = make(tmp_path / "true", 15.0)
+    (e_ref1, _), (m1, _) = RB.reg_effect(c1, True), RB.cem(c1)
+    assert 12 < e_ref1[0] < 18 and e_ref1[1] > 0 and 10 < m1[0] < 20
