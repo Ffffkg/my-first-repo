@@ -1099,3 +1099,38 @@ def test_rb_reconcile_identity(tmp_path):
     line = [l for l in out.stdout.splitlines() if l.startswith("| rb_sixian_1h")][0]
     assert line.split("|")[-2].strip() in ("0.0e+00",) or abs(float(line.split("|")[-2])) < 1e-9
     assert "60/180(10/10)" in line
+
+
+def test_rb_annot_agree(tmp_path):
+    """兩位標註者:TextGrid 中間一格的長度;ICC 在完全一致時為 1。"""
+    sys.path.insert(0, str(ROOT))
+    import rb_annot as RA
+
+    def tg(p, a, b, end=0.46):
+        p.write_text('File type = "ooTextFile"\nObject class = "TextGrid"\n\nxmin = 0\n'
+                     f'xmax = {end}\ntiers? <exists>\nsize = 1\nitem []:\n    item [1]:\n'
+                     '        class = "IntervalTier"\n        name = "vowel"\n        xmin = 0\n'
+                     f'        xmax = {end}\n        intervals: size = 3\n'
+                     f'        intervals [1]:\n            xmin = 0\n            xmax = {a}\n            text = ""\n'
+                     f'        intervals [2]:\n            xmin = {a}\n            xmax = {b}\n            text = ""\n'
+                     f'        intervals [3]:\n            xmin = {b}\n            xmax = {end}\n            text = ""\n', encoding="utf-8")
+    (tmp_path / "A_teacher").mkdir()
+    (tmp_path / "B_kenfang").mkdir()
+    rows = ["編號,原始token,組別"]
+    mfa = ["id,dialect,type,coda,expert_dur,mfa_dur"]
+    for i in range(1, 9):
+        k = f"{i:02d}"
+        grp = "sixian_entering" if i % 2 else "sixian_nonentering"
+        rows.append(f"{k},tok{k},{grp}")
+        dur = 0.05 + 0.02 * i
+        tg(tmp_path / "A_teacher" / f"{k}.TextGrid", 0.2, 0.2 + dur)
+        tg(tmp_path / "B_kenfang" / f"{k}.TextGrid", 0.2, 0.2 + dur)
+        mfa.append(f"{k},sixian,x,,{dur * 1000},{dur * 1000 + 10}")
+    (tmp_path / "對照表.csv").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    (tmp_path / "etvde_validation_table.csv").write_text("\n".join(mfa) + "\n", encoding="utf-8")
+    assert RA.vowel_dur(tmp_path / "A_teacher" / "01.TextGrid") == (0.2, 0.2 + 0.07)
+    assert abs(RA.icc21([1, 2, 3, 4], [1, 2, 3, 4]) - 1) < 1e-12
+    s = RA.agree_stats([50, 60, 70], [50, 60, 70])
+    assert s["mae"] == 0 and abs(s["icc"] - 1) < 1e-12
+    import argparse as _ap
+    RA.cmd_agree(_ap.Namespace(root=str(tmp_path), out=None))
