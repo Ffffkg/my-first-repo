@@ -60,10 +60,16 @@ def load_model(ckpt=None, device="cuda", log=print):
     if ckpt is not None:
         sd = model.get_compatible_checkpoint_state_dict(Path(ckpt))
         res = model.load_state_dict(sd, strict=False)
-        groups = sorted({k.split(".")[0] for k in res.missing_keys})
-        if any(g == "gpt" for g in groups):
-            raise RuntimeError(f"微調 checkpoint 缺少 GPT 權重:{res.missing_keys[:5]}")
-        log(f"載入微調權重 {ckpt}(沿用官方權重的部分:{groups or '無'};多出的鍵 {len(res.unexpected_keys)} 個)")
+        # 推論用的 gpt_inference 與 gpt.gpt.wte 是訓練用 GPT 參數的別名(同一份張量),訓練存檔本來就不含它們
+        alias = lambda k: k.startswith("gpt.gpt_inference.") or k == "gpt.gpt.wte.weight"  # noqa: E731
+        real = [k for k in res.missing_keys if k.startswith("gpt.") and not alias(k)]
+        if real:
+            raise RuntimeError(f"微調 checkpoint 缺少 GPT 權重:{real[:5]}")
+        n_gpt = sum(1 for k in sd if k.startswith("gpt.") and not alias(k))
+        if n_gpt == 0:
+            raise RuntimeError(f"{ckpt} 裡沒有任何 GPT 權重")
+        groups = sorted({k.split(".")[0] for k in res.missing_keys if not alias(k)})
+        log(f"載入微調權重 {ckpt}(GPT 參數 {n_gpt} 組;沿用官方權重的部分:{groups or '無'};多出的鍵 {len(res.unexpected_keys)} 個)")
     model.to(device)
     model.eval()          # Xtts.eval() 不回傳模型本身(回傳 None),所以分開寫
     return model
