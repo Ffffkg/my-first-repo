@@ -1,0 +1,444 @@
+% ============================================================
+% ICASSP 2027 submission -- Low-Resource Hakka TTS  (v25, revision after reviews)
+% HOW TO USE:
+%   1. In Overleaf, paste this over the contents of Template.tex.
+%   2. Images needed: fig1_dual.png only (fig2_fixed, fig4_2x2, fig4_deltabias are no longer used).
+%   3. Replace refs.bib with the v25 refs.bib (adds vits, xtts, raon; [20] -> "Proc. Interspeech").
+%      Keep spconf.sty, IEEEbib.bst, strings.bib.
+%   4. Recompile (pdfLaTeX). If citations show [?], Recompile once more.
+% v25 changes (responses to reviewers 4EDC, A3F5, 022C):
+%   - Synthesized durations are now measured on the waveforms (same MFA model, five synthesis
+%     seeds) in addition to the model-assigned durations; title, abstract, contributions,
+%     results and conclusion revised because the entering-tone excess did not replicate.
+%   - New: same-token reconciliation (Delta Gap), vowel/speaker/context controls,
+%     overlapping-reference-duration check, seed-level intervals, four-architecture check
+%     (VITS, Raon-OpenTTS, XTTS v2), explicit limitations.
+%   - Table 6 replaced by a two-column table (model-assigned vs waveform); Fig. 2 (tone
+%     realization), Table 3 (tone inventory), Fig. 3 (Delta Bias) and Fig. 4 (metrics vs scale)
+%     removed to stay within four pages; their key numbers are kept in the text.
+%   - Second annotator: \secondannotatorfalse by default. Switch to \secondannotatortrue ONLY if
+%     the B_kenfang boundaries were labeled independently (without MFA or expert boundaries visible).
+% ============================================================
+\documentclass{article}
+\usepackage{spconf,amsmath,amssymb,graphicx,booktabs,array,xcolor,float,etoolbox,cite,flafter}
+\setlength{\textfloatsep}{5pt plus 2pt minus 2pt}
+\setlength{\intextsep}{3.5pt plus 1.5pt minus 1.5pt}
+\setlength{\abovecaptionskip}{1pt}
+\setlength{\belowcaptionskip}{1pt}
+\setlength{\parindent}{0pt}
+\newcommand{\minipargap}{\par\vspace{0.65ex}}
+\newcommand{\TODO}[1]{\textbf{\textcolor{red}{[TODO: #1]}}}
+% Superscripts for the two measurements of synthesized vowel duration.
+\newcommand{\Mx}{^{\mathrm{M}}}   % model-assigned
+\newcommand{\Wx}{^{\mathrm{W}}}   % waveform-measured (MFA)
+% Second annotator on natural speech: keep FALSE unless independence is confirmed.
+\newif\ifsecondannotator
+\secondannotatorfalse
+
+\makeatletter
+\patchcmd{\thebibliography}{\section{References}}{%
+  \par\vspace{1.5ex}%
+  \begin{center}\bfseries 6. REFERENCES\end{center}%
+  \vspace{-0.5ex}%
+}{}{}
+\makeatother
+
+\title{Model-Assigned versus Waveform-Measured Entering-Tone\\
+Vowel Duration in Low-Resource Hakka TTS}
+
+\name{Chien-Chih Fang$^{1}$, I Elizabeth Cha$^{1,*}$, Shin-Shin Kao$^{2}$%
+\thanks{$^{*}$Corresponding author.}}
+\address{$^{1}$Master Program in Intelligent Computing and Big Data\\
+$^{2}$Department of Applied Mathematics\\
+Chung Yuan Christian University, Taoyuan, Taiwan\\
+tom30112@gmail.com, \mbox{\{icha, shinshin\}@cycu.edu.tw}}
+
+\begin{document}
+\ninept
+\maketitle
+
+% ---------------- Abstract ----------------
+\begin{abstract}
+Entering (checked) tones in Hakka are characterized by short vowel nuclei before unreleased
+stop codas. This study examined whether low-resource Hakka text-to-speech (TTS) preserved
+this short vowel duration, and compared durations assigned inside the model with durations
+measured on the synthesized waveform. A controlled benchmark for Sixian and Hailu used
+prompt-disjoint partitions, nested training subsets from 1 to 48 hours, and vowel-nucleus
+duration metrics with a non-entering control. Durations assigned by Matcha-TTS showed a
+positive entering-tone bias in all ten conditions (+5.6 to +35.0\,ms) that exceeded the
+non-entering bias. When the synthesized speech was re-aligned with the same forced aligner,
+the entering-tone bias ranged from $-6.2$ to $+1.2$\,ms, and no condition showed a
+significantly larger bias for entering than for non-entering vowels. On identical vowels,
+the gap between assigned and measured durations was 7.1--21.7\,ms larger for entering
+vowels. Three further architectures, including an autoregressive speech-token model,
+showed no consistent entering-tone excess in waveform measurements. Entering-tone timing
+should therefore be evaluated on realized durations rather than on model-internal
+allocations.
+\end{abstract}
+
+\begin{keywords}
+duration evaluation, entering tone, Hakka, low-resource text-to-speech, forced alignment
+\end{keywords}
+
+% ---------------- 1. Introduction ----------------
+\section{Introduction}
+\label{sec:intro}
+\noindent Text-to-speech (TTS) for low-resource languages has increasingly relied on multilingual
+representation learning and data-efficient adaptation. XLS-R learned self-supervised
+cross-lingual speech representations at scale \cite{xlsr}, MMS extended multilingual
+speech technology to more than 1,000 languages and included large-scale TTS resources
+\cite{mms}, and unsupervised pre-training improved data-efficient TTS when transcribed
+speech was scarce \cite{park}. These approaches addressed data scarcity but did not test
+whether tonal TTS preserved language-specific timing contrasts. Prior evaluation work
+also treated synthesis quality as multidimensional \cite{ssweval}. Mel-cepstral distance
+(MCD) \cite{mcd} has been used to measure spectral distortion, while fundamental-frequency
+root-mean-square error (F0-RMSE) has been used to measure pitch deviation; neither has
+directly measured whether a short vowel nucleus retained its expected duration.\minipargap
+Hakka served as a critical test case because entering (checked) tones combine tonal
+structure, short vowel nuclei, and stop-final syllables. VoxHakka demonstrated
+dialectally diverse, multi-speaker Taiwanese Hakka synthesis \cite{voxhakka}, while
+acoustic studies showed duration differences between checked and non-checked tones and
+context-dependent tonal realization \cite{chengchang}. Related Cantonese TTS work also
+analyzed checked-tone duration and linked contextual duration patterns to prosody
+prediction and perceived naturalness \cite{xucantonese}. These studies established the
+relevance of checked-tone duration but did not provide a controlled Hakka benchmark across
+data scales.\minipargap
+Measuring this duration in synthesized speech raises a methodological question. Models
+with explicit duration prediction expose a per-symbol frame allocation that can be read
+directly, but the vowel boundary realized in the waveform need not coincide with it, and
+models without explicit durations expose no allocation at all. This study therefore
+compared, on the same vowels, durations assigned inside the model with durations measured
+on the synthesized waveform by forced alignment. The objective was to determine whether
+low-resource Hakka TTS preserved short entering-tone vowels, and whether this conclusion
+depended on how synthesized durations were measured.\minipargap
+This study made three contributions. (i) A controlled dual-variety Hakka TTS benchmark
+was established with prompt-disjoint partitions and nested training subsets. (ii)
+Corpus-scale acoustic analysis identified vowel-nucleus duration as a stronger temporal
+cue for entering-tone shortening than whole-syllable duration. (iii) Across ten benchmark
+conditions, training seeds, and four TTS architectures, an entering-tone over-lengthening
+indicated by model-assigned durations did not replicate in waveform measurements of the
+same vowels, and the discrepancy between the two measures was itself category-dependent.
+
+% ---------------- 2. Benchmark and Acoustic Analysis ----------------
+\section{Benchmark Setup and Acoustic Analysis}
+\label{sec:bench}
+
+\subsection{Dataset, splits, and training setup}
+Taiwan Hakka has commonly been described in six major varieties: Sixian, Southern Sixian,
+Hailu, Dapu, Raoping, and Zhao'an. Sixian and Hailu were selected because the Hakka Across
+Taiwan (HAT) speech database, built by the Hakka Affairs Council and distributed by the
+Association for Computational Linguistics and Chinese Language Processing (ACLCLP)
+\cite{hakkacorpus}, provided sufficient recordings for a controlled multi-scale analysis.
+The available Sixian and Hailu recordings provided 62.7 and 61.9 hours of speech,
+respectively. Each variety contained one male and one female professional speaker; the
+speakers were distinct across varieties, yielding four speakers in total. All recordings
+were resampled to 22.05\,kHz. Corpus and training-data sizes were summarized in
+Table~\ref{tab:data}. The benchmark acoustic model was Matcha-TTS \cite{matcha}, a
+flow-matching TTS system with an explicit duration predictor.
+
+\begin{table}[!ht]
+\centering
+\caption{Corpus and training-data summary (hours)}
+\label{tab:data}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}
+\toprule
+Variety & Raw & Train pool & Max eval. & Spk. & Shared prompts\\
+\midrule
+Sixian & 62.7 & 53.9 & 48.0 & 2 & 10.5\%\\
+Hailu  & 61.9 & 47.2 & 47.2 & 2 & 41.4\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\minipargap
+\noindent\textbf{Prompt-level disjoint split}\\*
+In Hailu, 41.4\% of prompt cards were recorded by both speakers (10.5\% in Sixian). An
+utterance-level random split could therefore place different recordings of identical
+prompt text in the training and held-out sets. The prompt card was therefore used as the
+splitting unit, and disjointness was verified programmatically at both the prompt-card and
+utterance-text levels (Table~\ref{tab:splits}; parentheses give prompt-card counts).
+
+\begin{table}[!ht]
+\centering
+\caption{Prompt-disjoint split statistics (utterances; prompt cards)}
+\label{tab:splits}
+\footnotesize
+\begin{tabular}{lccc}
+\toprule
+Variety & Train pool & Validation & Test\\
+\midrule
+Sixian & 22{,}587 & 269 (4) & 418 (6)\\
+Hailu  & 19{,}237 & 303 (4) & 430 (6)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Nested training subsets}\\*
+After the held-out partitions were fixed, training utterances were shuffled once with the
+fixed seed 20260716 and accumulated separately for the two speakers by duration, giving
+speaker-balanced subsets $\mathcal{D}_{1\mathrm{h}} \subset \mathcal{D}_{5\mathrm{h}}
+\subset \mathcal{D}_{10\mathrm{h}} \subset \mathcal{D}_{30\mathrm{h}} \subset
+\mathcal{D}_{\max}$, so scale comparisons reflected added speech rather than replacement.
+The largest subsets contained 48.0\,h (Sixian) and 47.2\,h (Hailu, the full training pool).
+\minipargap
+\noindent\textbf{Text front end and training setup}\\*
+Romanized transcriptions were deterministically segmented into phone-level tokens and
+mapped to single Unicode Private Use Area (PUA) code points for the Matcha-TTS character
+tokenizer; the joint tone-attached vocabulary contained 196 symbols. All systems used the
+same configuration and were trained with Adam (learning rate $1\times10^{-4}$, batch size
+16, up to 200{,}000 steps, seed 1234); checkpoints were selected by the lowest validation
+loss. Waveforms were synthesized with the universal HiFi-GAN vocoder \cite{hifigan}. All
+systems were evaluated on the first 100 utterances of each test partition after
+lexicographic sorting by filename stem.
+
+\subsection{Entering-tone acoustic characteristics}
+\label{sec:acoustic}
+F0 was extracted using Praat \cite{praat} via Parselmouth \cite{parselmouth} with a 5\,ms
+frame step and normalized to semitones (st) as $12\log_2(\text{F0}/\text{F0}_{\text{ref}})$
+\cite{cheng2021}, where $\text{F0}_{\text{ref}}$ was the speaker-specific median over voiced
+frames. The analysis covered approximately 134k syllable tokens, with duration and F0
+measured at the vowel nucleus, and used Welch's $t$-test. Cohen's $d$ was computed as
+entering minus non-entering.\minipargap
+\noindent\textbf{Shortening is most evident at the vowel level}\\*
+At the syllable level, the entering- vs.\ non-entering-tone duration contrast was small
+($d=-0.08$, Sixian; $d=-0.19$, Hailu). At the vowel-nucleus level, entering tones were
+substantially shorter ($d=-0.88$, Sixian; $d=-0.76$, Hailu; Fig.~\ref{fig:duration}).
+Because unreleased stop codas contain closure intervals with weak acoustic evidence,
+syllable-level duration is less informative, and entering-tone duration was assessed at
+the vowel nucleus.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.93\linewidth]{fig1_dual}
+\vspace{-0.45ex}
+\caption{Entering- and non-entering-tone durations at the syllable and vowel-nucleus
+levels in Sixian and Hailu}
+\label{fig:duration}
+\end{figure}
+
+\noindent\textbf{F0 alone is an incomplete cue}\\*
+Entering tones are T2 and T5 in both varieties (yin-ru/yang-ru, using Chao numerals
+\cite{chao}); the citation inventories follow \cite{luo,zhong}. In Sixian, the
+yin-ru/yang-ru F0 contrast decreased from 3.54\,st after T2 to 0.35\,st after T24,
+consistent with target-undershoot accounts in which a short vowel leaves insufficient time
+to reach the tonal target \cite{zhangjie,xuwang}. A logistic-regression classifier
+distinguished entering from non-entering syllables using a 10-point F0 contour with or
+without z-scored vowel duration (balanced class weights, prompt-disjoint partition, ROC-AUC
+with 2,000 paired-bootstrap replicates). Adding duration improved AUC in both varieties
+(Table~\ref{tab:auc}), so vowel duration carried information beyond the F0 contour.
+
+\begin{table}[!ht]
+\centering
+\caption{Entering- vs.\ non-entering classification AUC with F0 and duration features}
+\label{tab:auc}
+\footnotesize
+\begin{tabular}{lcc}
+\toprule
+Features & Sixian & Hailu\\
+\midrule
+F0 only       & 0.74 & 0.62\\
+F0 + duration & 0.80 & 0.78\\
+$\Delta$AUC (95\% CI) & $+0.06\,[+0.02,+0.10]$ & $+0.16\,[+0.09,+0.23]$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------- 3. Entering-Tone Duration Evaluation ----------------
+\section{Entering-Tone Duration Evaluation}
+\label{sec:eval}
+\noindent\textbf{Two measurements of synthesized duration}\\*
+Let $E$ and $N$ be the sets of entering and non-entering vowel nuclei and $d_i$ the
+reference duration from the natural recording. The synthesized duration $\hat d_i$ was
+obtained in two ways. The model-assigned duration $\hat d_i\Mx$ was read from the
+Matcha-TTS duration/alignment allocation \cite{matcha} (rounded frame counts, with each
+inserted blank token split equally between its neighbors). The waveform-measured duration
+$\hat d_i\Wx$ was obtained by re-aligning each synthesized waveform with the same
+Hakka-specific Montreal Forced Aligner (MFA) model \cite{mfa} used for the references,
+averaged over five synthesis seeds. The metrics, computed with either measure, were
+\begin{align}
+\text{ET-VBias} &= \tfrac{1}{|E|}\textstyle\sum_{i\in E}(\hat d_i - d_i),\\
+\Delta\text{Bias} &= \text{ET-VBias} - \text{NonET-VBias},\\
+\Delta\text{Gap} &= \tfrac{1}{|E|}\textstyle\sum_{i\in E}(\hat d_i\Mx-\hat d_i\Wx)
+ - \tfrac{1}{|N|}\textstyle\sum_{i\in N}(\hat d_i\Mx-\hat d_i\Wx),
+\end{align}
+where NonET-VBias applies the same signed error to $N$. Positive ET-VBias indicates
+over-lengthening, and positive $\Delta$Bias an entering-specific excess. On identical
+tokens, $\Delta\text{Bias}\Mx-\Delta\text{Bias}\Wx=\Delta\text{Gap}$ holds exactly, so
+$\Delta$Gap quantifies how much of the model-assigned excess is attributable to the
+measurement rather than to the realized speech.\minipargap
+\noindent\textbf{Evaluation protocol}\\*
+Reference alignment coverage exceeded 99\%. The evaluation contained 335 entering and 2,470
+non-entering vowels in 93 Sixian utterances and 290 and 1,774 in 89 Hailu utterances; all
+of them were also aligned in the synthesized speech. MCD was computed from CheapTrick
+spectral envelopes \cite{cheaptrick} (mel-cepstra excluding $c_0$) with dynamic time warping
+(DTW) \cite{dtw}; F0-RMSE was computed in semitones on DTW-aligned voiced frames.
+Utterance-level cluster bootstrap \cite{bootstrap} gave 95\% confidence intervals (CIs);
+for multi-seed models, seed-level $t$-intervals ($n=3$) are reported separately.\minipargap
+\noindent\textbf{Manual validation of the references}\\*
+A trained phonetician annotated held-out entering-tone vowels in natural speech (onset:
+stable periodicity and formant structure; offset: end of periodicity before stop closure).
+MFA and manual references agreed closely (Table~\ref{tab:manual}; MAE 5.5\,ms, $r=0.982$),
+so the model-assigned bias did not depend on the reference aligner.
+\ifsecondannotator
+A second annotator (the first author) independently labeled 80 natural tokens (50 entering,
+30 non-entering): agreement with the phonetician was ICC(2,1) 0.917 (MAE 13.6\,ms), with
+the second annotator marking vowels 9.4\,ms longer on average.
+\fi
+Synthesized vowel boundaries were not manually validated; synthesized durations are
+therefore MFA estimates.
+\begin{table}[H]
+\centering
+\caption{Manual validation of natural-speech reference boundaries (largest-scale models;
+bias = model-assigned duration $-$ reference)}
+\label{tab:manual}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{0.88}
+\begin{tabular}{lcccccc}
+\toprule
+Variety & $n$ & MAE & $r$ & Bias vs. & Bias vs. & Manual 95\% CI\\
+        &     & (ms) &   & MFA (ms) & manual (ms) & (ms)\\
+\midrule
+Sixian  & 20 & 4.4 & 0.986 & $+25.9$ & $+24.5$ & $[+14.9,+33.3]$\\
+Hailu   & 20 & 6.5 & 0.981 & $+20.8$ & $+17.7$ & $[+2.2,+32.8]$\\
+Overall & 40 & 5.5 & 0.982 & $+23.3$ & $+21.1$ & $[+11.8,+30.1]$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------- 4. Experiments and Results ----------------
+\section{Experiments and Results}
+\label{sec:results}
+
+\begin{table*}[!t]
+\centering
+\caption{Benchmark across nested training subsets: model-assigned (M) versus
+waveform-measured (W) vowel durations on the same tokens (ms). $\Delta$Gap: entering
+minus non-entering gap between the two measures (all 95\% CIs above zero); $r$: correlation
+of $\hat d\Mx$ and $\hat d\Wx$ for entering vowels}
+\label{tab:main}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.92}
+\begin{tabular}{llcccccccc}
+\toprule
+Variety & Hours & MCD (dB)$\downarrow$ & F0-RMSE (st)$\downarrow$ & ET-VBias\,M & ET-VBias\,W &
+$\Delta$Bias\,M & $\Delta$Bias\,W [95\% CI] & $\Delta$Gap & $r$\\
+\midrule
+Sixian & 1    & 6.48 & 2.31 & $+24.6$ & $+0.3$ & $+9.4$  & $+1.8\,[-2.6,+6.3]$  & $+7.5$  & 0.38\\
+Sixian & 5    & 5.74 & 2.22 & $+35.0$ & $-0.1$ & $+12.3$ & $-3.7\,[-7.2,-0.4]$  & $+16.1$ & 0.57\\
+Sixian & 10   & 5.95 & 2.15 & $+5.6$  & $-2.0$ & $+5.5$  & $-1.6\,[-4.1,+1.0]$  & $+7.1$  & 0.66\\
+Sixian & 30   & 5.87 & 2.16 & $+31.6$ & $+1.2$ & $+14.5$ & $+2.3\,[-0.3,+4.9]$  & $+12.2$ & 0.64\\
+Sixian & 48.0 & 5.85 & 2.12 & $+23.3$ & $-3.7$ & $+23.5$ & $+2.1\,[-0.8,+5.2]$  & $+21.5$ & 0.62\\
+\midrule
+Hailu  & 1    & 6.34 & 2.11 & $+22.3$ & $-6.2$ & $+14.0$ & $-5.7\,[-11.5,+0.5]$ & $+19.6$ & 0.71\\
+Hailu  & 5    & 6.27 & 1.96 & $+16.9$ & $-3.0$ & $+16.8$ & $+2.9\,[-2.2,+8.4]$  & $+14.0$ & 0.61\\
+Hailu  & 10   & 5.94 & 1.90 & $+18.0$ & $-0.3$ & $+17.7$ & $+1.0\,[-4.5,+6.0]$  & $+16.8$ & 0.55\\
+Hailu  & 30   & 6.23 & 2.10 & $+17.0$ & $-2.5$ & $+9.8$  & $-1.7\,[-6.2,+2.9]$  & $+11.5$ & 0.66\\
+Hailu  & 47.2 & 5.94 & 1.89 & $+18.8$ & $-1.8$ & $+19.9$ & $-1.8\,[-6.4,+3.0]$  & $+21.7$ & 0.55\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Model-assigned versus waveform-measured bias}
+Larger training sets generally improved MCD and F0-RMSE (Table~\ref{tab:main}). Model-assigned
+durations showed a positive entering-tone bias in all ten conditions (+5.6 to +35.0\,ms) and
+a positive $\Delta$Bias\,M (+5.5 to +23.5\,ms). Re-running all ten checkpoints reproduced the
+original ET-VBias\,M exactly; NonET-VBias\,M differed by at most 2.1\,ms, and $\Delta$Bias\,M
+is reported on the re-run tokens. Measured on the waveforms, ET-VBias ranged from $-6.2$ to
+$+1.2$\,ms. Nine of the ten $\Delta$Bias\,W intervals included zero, and the remaining one
+(Sixian 5\,h) was negative. $\Delta$Gap was 7.1--21.7\,ms with all CIs above zero: the
+model-assigned allocation overstated entering vowels more than non-entering vowels, and this
+difference accounted for the model-assigned excess. The two measures were only moderately
+correlated for entering vowels ($r=0.38$--$0.71$).
+
+\subsection{Vowel identity, context, and short-segment controls}
+To address the systematic differences between the two categories, the waveform-measured
+signed error was regressed on category with fixed effects for vowel identity, speaker,
+onset, and pre-pause position, using vowels present in both categories. The entering effect
+ranged from $-4.5$ to $+6.3$\,ms; two of ten intervals excluded zero, both positive (Sixian
+30\,h, Hailu 5\,h). The difference in relative bias (entering minus non-entering, as a
+percentage of reference duration) ranged from $-6.7$ to $+2.2$ points, with one interval
+excluding zero (negative). Restricting both categories to reference durations within the
+10th--90th percentile of entering vowels, no condition showed a significantly larger
+entering bias in either measure, so the model-assigned excess is also compatible with a
+general overestimation of short vowels.
+
+\subsection{Training-seed variability}
+For the three-seed models of the original benchmark, model-assigned ET-VBias means were
+$+21.3\pm2.7$ (Sixian 48\,h), $+22.4\pm7.3$ (Hailu 47.2\,h), and $+20.1\pm12.6$\,ms (Sixian
+10\,h). The corresponding waveform means were $+0.3\pm3.5$ (seed-level 95\% $t$-interval
+$[-8.4,+9.1]$), $-1.3\pm0.4$ ($[-2.4,-0.3]$), and $+0.7\pm2.5$\,ms ($[-5.4,+6.8]$), and the
+waveform $\Delta$Bias seed intervals all included zero ($+1.0$, $-1.9$, $-0.8$\,ms).
+
+\subsection{Other architectures}
+Waveform measurement does not require access to internal durations. At 1\,h (three training
+seeds each), three further systems were evaluated on 100 test utterances (50 per speaker)
+with the same procedure (Table~\ref{tab:arch}): VITS \cite{vits} trained from scratch;
+Raon-OpenTTS \cite{raon}, a 0.3B diffusion transformer without a duration predictor
+(pretrained on English, fine-tuned; 16\,kHz; total length from the speaker's rate); and
+XTTS v2 \cite{xtts}, which autoregressively generates speech tokens without a duration
+predictor (GPT fine-tuned; 94.8--99.0\% of outputs aligned). Only VITS-Hailu showed a
+significantly positive $\Delta$Bias\,W.
+
+\begin{table}[!ht]
+\centering
+\caption{Waveform-measured bias at 1\,h across architectures (ms; three training seeds;
+95\% CIs for $\Delta$Bias\,W). Matcha-TTS here used a fixed 40k-step schedule}
+\label{tab:arch}
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Sixian} & \multicolumn{2}{c}{Hailu}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+System & ET-VBias\,W & $\Delta$Bias\,W & ET-VBias\,W & $\Delta$Bias\,W\\
+\midrule
+Matcha-TTS   & $-4.4$  & $-3.0\,[-7.1,+1.0]$   & $-2.0$  & $+4.2\,[-0.9,+9.6]$\\
+VITS         & $-12.2$ & $-0.9\,[-4.8,+3.3]$   & $-10.1$ & $+7.0\,[+2.3,+12.1]$\\
+Raon-OpenTTS & $-6.9$  & $-6.4\,[-10.9,-2.3]$  & $-7.7$  & $-0.5\,[-5.8,+4.8]$\\
+XTTS v2      & $-10.5$ & $+0.1\,[-4.6,+4.6]$   & $-9.2$  & $-1.9\,[-7.9,+4.6]$\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Metric complementarity and limitations}
+MCD and F0-RMSE improved with data while ET-VBias\,M did not decrease (Sixian: MCD 6.48 to
+5.85\,dB, ET-VBias\,M $+24.6$ to $+23.3$\,ms), yet on the same vowels the choice of duration
+measurement reversed the conclusion about entering-tone timing, a distinction that MCD and
+F0-RMSE alone cannot establish. Several limitations apply. Synthesized durations were
+estimated with an aligner trained on natural speech, and synthesized boundaries were not
+manually validated. The mechanism behind the category-dependent gap (e.g., blank-frame
+allocation around stop closures) was not established. The benchmark covered four speakers;
+the cross-architecture check was limited to 1\,h. Table~\ref{tab:auc} shows that duration
+aids classification, but no listening test was conducted, so effects on perceived
+naturalness or tone identification remain untested.
+
+% ---------------- 5. Conclusion ----------------
+\section{Conclusion}
+\label{sec:concl}
+Model-assigned durations from Matcha-TTS indicated a persistent entering-tone
+over-lengthening across ten low-resource Sixian and Hailu conditions. When the same vowels
+were measured on the synthesized waveforms, the bias was near zero and no consistent
+entering-specific excess remained, across training seeds and four architectures; the
+discrepancy between the two measures was itself larger for entering vowels.
+Entering-tone timing should therefore be evaluated on realized durations, ideally with
+manual validation of synthesized boundaries and perceptual tests, which remain future work.
+
+\par
+\vspace{-0.2ex}
+\begin{center}
+\textbf{ACKNOWLEDGMENTS}
+\end{center}
+\vspace{-1.0ex}
+The research was funded by the National Science and Technology Council of the Republic of China under contract number NSTC114-2115-M-033-004. HAT was provided by the Hakka Affairs Council/ACLCLP (No.~2024-005). No new recordings or identifiable data were collected, and no conflicts have been declared. The GenAI tool was used to assist with English translation, improve readability, and refine English grammar. After using the tool, the authors reviewed and edited the content as needed and took responsibility for the final technical content.
+
+% ---------------- References ----------------
+\newpage
+\bibliographystyle{IEEEbib}
+\bibliography{strings,refs}
+
+\end{document}

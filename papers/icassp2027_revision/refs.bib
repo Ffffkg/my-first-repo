@@ -1,0 +1,375 @@
+% ICASSP 2027 Hakka TTS -- references
+% NOT CITED right now (kept on purpose -- zero cost in the PDF, one \cite to restore):
+%   hubert, xlsr is cited, sklearn, glowtts, fastspeech2, lindblom, world, xu, klatt
+%   (see the v11 note in paper.tex for why each was dropped).
+% NOTE: hakkacorpus CONFIRMED (Hakka Across Taiwan / HAT; ACLCLP No. 2024-005; 2024).
+%   - luo, zhong  : confirm author romanization, publisher, year (books in Chinese)
+% DOIs in note{} (IEEEbib ignores a doi= field). Verified: hubert, xlsr, mcd, lindblom,
+%   matcha (IEEE/ISCA/journal). arXiv DOIs used for hifigan, voxhakka (proceedings DOI
+%   not authoritatively verified). No DOI: mms (arXiv id already shown), luo, zhong, hakkacorpus.
+
+@inproceedings{matcha,
+  author    = {Shivam Mehta and Ruibo Tu and Jonas Beskow and {\'E}va Sz{\'e}kely and Gustav Eje Henter},
+  title     = {Matcha-{TTS}: A Fast {TTS} Architecture with Conditional Flow Matching},
+  booktitle = {Proc. IEEE Int. Conf. Acoust., Speech, Signal Process. (ICASSP)},
+  year      = {2024},
+  note      = {doi: 10.1109/ICASSP48485.2024.10448291}
+}
+
+@inproceedings{hifigan,
+  author    = {Jungil Kong and Jaehyeon Kim and Jaekyoung Bae},
+  title     = {{HiFi-GAN}: Generative Adversarial Networks for Efficient and High Fidelity Speech Synthesis},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2020},
+  note      = {doi: 10.48550/arXiv.2010.05646}
+}
+
+@inproceedings{voxhakka,
+  author    = {Li-Wei Chen and Hung-Shin Lee and Chen-Chi Chang},
+  title     = {{VoxHakka}: A Dialectally Diverse Multi-Speaker Text-to-Speech System for {Taiwanese} {Hakka}},
+  booktitle = {Proc. 27th Conf. Oriental COCOSDA (O-COCOSDA)},
+  pages     = {1--6},
+  year      = {2024},
+  note      = {doi: 10.1109/O-COCOSDA64382.2024.10800327}
+}
+
+@article{hubert,
+  author  = {Wei-Ning Hsu and Benjamin Bolte and Yao-Hung Hubert Tsai and Kushal Lakhotia and Ruslan Salakhutdinov and Abdelrahman Mohamed},
+  title   = {{HuBERT}: Self-Supervised Speech Representation Learning by Masked Prediction of Hidden Units},
+  journal = {IEEE/ACM Trans. Audio, Speech, Language Process.},
+  volume  = {29},
+  pages   = {3451--3460},
+  year    = {2021},
+  note    = {doi: 10.1109/TASLP.2021.3122291}
+}
+
+@inproceedings{xlsr,
+  author    = {Arun Babu and Changhan Wang and Andros Tjandra and Kushal Lakhotia and Qiantong Xu and Naman Goyal and Kritika Singh and Patrick von Platen and Yatharth Saraf and Juan Pino and Alexei Baevski and Alexis Conneau and Michael Auli},
+  title     = {{XLS-R}: Self-Supervised Cross-Lingual Speech Representation Learning at Scale},
+  booktitle = {Proc. Interspeech},
+  pages     = {2278--2282},
+  year      = {2022},
+  note      = {doi: 10.21437/Interspeech.2022-143}
+}
+
+% Official JMLR version (replaces the arXiv preprint). JMLR assigns no DOIs.
+@article{mms,
+  author  = {Vineel Pratap and Andros Tjandra and Bowen Shi and others},
+  title   = {Scaling Speech Technology to 1,000+ Languages},
+  journal = {J. Mach. Learn. Res.},
+  volume  = {25},
+  number  = {97},
+  pages   = {1--52},
+  year    = {2024}
+}
+
+@inproceedings{mcd,
+  author    = {Robert F. Kubichek},
+  title     = {Mel-Cepstral Distance Measure for Objective Speech Quality Assessment},
+  booktitle = {Proc. IEEE Pacific Rim Conf. Communications, Computers and Signal Processing},
+  pages     = {125--128},
+  year      = {1993},
+  note      = {doi: 10.1109/PACRIM.1993.407206}
+}
+
+@article{lindblom,
+  author  = {Bj{\"o}rn Lindblom},
+  title   = {Spectrographic Study of Vowel Reduction},
+  journal = {J. Acoust. Soc. Am.},
+  volume  = {35},
+  number  = {11},
+  pages   = {1773--1781},
+  year    = {1963},
+  note    = {doi: 10.1121/1.1918816}
+}
+
+% CONFIRMED: official English name "Hakka Across Taiwan (HAT)"; ACLCLP No. 2024-005; 2024
+
+% Official national survey supporting Taiwan Hakka variety inventory and usage rates.
+@techreport{hakkasurvey2021,
+  author      = {{Hakka Affairs Council}},
+  title       = {2021 National Survey of Hakka Population and Language: Basic Data Survey Research},
+  institution = {Hakka Affairs Council},
+  year        = {2022}
+}
+
+@misc{hakkacorpus,
+  author       = {{Hakka Affairs Council}},
+  title        = {Hakka Across Taiwan ({HAT}) speech database},
+  howpublished = {Distributed by ACLCLP, No.~2024-005},
+  year         = {2024}
+}
+
+% Luo 1990《台灣的客家話》-- publisher/place/year confirmed
+@book{luo,
+  author    = {Zhao-Jin Luo},
+  title     = {The Hakka Language of Taiwan},
+  publisher = {Taiyuan Publishing},
+  year      = {1990},
+}
+
+% VERIFY: author romanization, publisher, year (book in Chinese)
+@book{zhong,
+  author    = {Raung-Fu Chung},
+  title     = {An Introduction to {Taiwan} {Hakka} Phonology},
+  publisher = {Wu-Nan Book},
+  year      = {2004},
+}
+
+% ============================================================
+% ADDED v10 -- all DOIs below were verified against Crossref/OpenAlex/publisher
+% pages during this session. DOIs live in note{} because IEEEbib ignores doi=.
+% No DOI exists for: praat (Glot International), sklearn (JMLR), chao (1930).
+% ============================================================
+
+% --- tools/methods actually used in the paper (cited in Sec. 2.2 and Sec. 3) ---
+@inproceedings{mfa,
+  author    = {Michael McAuliffe and Michaela Socolof and Sarah Mihuc and others},
+  title     = {Montreal Forced Aligner: Trainable Text-Speech Alignment Using {Kaldi}},
+  booktitle = {Proc. Interspeech},
+  pages     = {498--502},
+  year      = {2017},
+  note      = {doi: 10.21437/Interspeech.2017-1386}
+}
+
+% no DOI (Glot International has none); volume/pages per the standard citation
+@article{praat,
+  author  = {Paul Boersma},
+  title   = {{Praat}, a System for Doing Phonetics by Computer},
+  journal = {Glot International},
+  volume  = {5},
+  pages   = {341--345},
+  year    = {2001}
+}
+
+@article{parselmouth,
+  author  = {Yannick Jadoul and Bill Thompson and Bart de Boer},
+  title   = {Introducing {Parselmouth}: A {Python} Interface to {Praat}},
+  journal = {J. Phonetics},
+  volume  = {71},
+  pages   = {1--15},
+  year    = {2018},
+  note    = {doi: 10.1016/j.wocn.2018.07.001}
+}
+
+@article{world,
+  author  = {Masanori Morise and Fumiya Yokomori and Kenji Ozawa},
+  title   = {{WORLD}: A Vocoder-Based High-Quality Speech Synthesis System for Real-Time Applications},
+  journal = {IEICE Trans. Inf. Syst.},
+  volume  = {E99-D},
+  number  = {7},
+  pages   = {1877--1884},
+  year    = {2016},
+  note    = {doi: 10.1587/transinf.2015EDP7457}
+}
+
+@article{dtw,
+  author  = {Hiroaki Sakoe and Seibi Chiba},
+  title   = {Dynamic Programming Algorithm Optimization for Spoken Word Recognition},
+  journal = {IEEE Trans. Acoust., Speech, Signal Process.},
+  volume  = {26},
+  number  = {1},
+  pages   = {43--49},
+  year    = {1978},
+  note    = {doi: 10.1109/TASSP.1978.1163055}
+}
+
+% no DOI (JMLR)
+@article{sklearn,
+  author  = {Fabian Pedregosa and Ga{\"e}l Varoquaux and Alexandre Gramfort and others},
+  title   = {Scikit-learn: Machine Learning in {Python}},
+  journal = {J. Mach. Learn. Res.},
+  volume  = {12},
+  pages   = {2825--2830},
+  year    = {2011}
+}
+
+% 1993 Chapman & Hall edition + its matching DOI (verified). Do not mix this year
+% with the CRC-reissue DOI 10.1201/9780429246593, which is the 1994 edition.
+@book{bootstrap,
+  author    = {Bradley Efron and Robert J. Tibshirani},
+  title     = {An Introduction to the Bootstrap},
+  publisher = {Chapman \& Hall},
+  year      = {1993},
+  note      = {doi: 10.1007/978-1-4899-4541-9}
+}
+
+% --- TTS duration/alignment modeling (Sec. 3 and Conclusion) ---
+@inproceedings{fastspeech2,
+  author    = {Yi Ren and Chenxu Hu and Xu Tan and others},
+  title     = {{FastSpeech} 2: Fast and High-Quality End-to-End Text to Speech},
+  booktitle = {Proc. ICLR},
+  year      = {2021},
+  note      = {doi: 10.48550/arXiv.2006.04558}
+}
+
+@inproceedings{glowtts,
+  author    = {Jaehyeon Kim and Sungwon Kim and Jungil Kong and Sungroh Yoon},
+  title     = {{Glow-TTS}: A Generative Flow for Text-to-Speech via Monotonic Alignment Search},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2020},
+  note      = {doi: 10.48550/arXiv.2005.11129}
+}
+
+% --- TTS evaluation practice (Introduction) ---
+@inproceedings{ssweval,
+  author    = {Petra Wagner and Jonas Beskow and Simon Betz and others},
+  title     = {Speech Synthesis Evaluation---State-of-the-Art Assessment and Suggestion for a Novel Research Program},
+  booktitle = {Proc. ISCA Speech Synthesis Workshop (SSW)},
+  pages     = {105--110},
+  year      = {2019},
+  note      = {doi: 10.21437/SSW.2019-19}
+}
+
+% --- tone/duration phonetics (Sec. 2.2) ---
+% VERIFY volume/pages if your library has the issue: commonly cited as
+% Le Maitre Phonetique 45: 24-27 (1930), but that volume number is not
+% confirmed, so it is omitted here rather than guessed. No DOI.
+% NOTE: most linguistics bibliographies give vol. 45 (continuous annual volume
+% numbering from 1886, which matches 1930); some records instead print "30: 24-27"
+% for the same item. Pages 24-27 are agreed. No DOI.
+@article{chao,
+  author  = {Yuen-Ren Chao},
+  title   = {A System of Tone Letters},
+  journal = {Le Ma{\^i}tre Phon{\'e}tique},
+  volume  = {45},
+  pages   = {24--27},
+  year    = {1930}
+}
+
+@book{zhangjie,
+  author    = {Jie Zhang},
+  title     = {The Effects of Duration and Sonority on Contour Tone Distribution},
+  publisher = {Routledge},
+  year      = {2002},
+  note      = {doi: 10.4324/9781315024134}
+}
+
+@article{xu,
+  author  = {Yi Xu},
+  title   = {Contextual Tonal Variations in {Mandarin}},
+  journal = {J. Phonetics},
+  volume  = {25},
+  number  = {1},
+  pages   = {61--83},
+  year    = {1997},
+  note    = {doi: 10.1006/jpho.1996.0034}
+}
+
+% --- SPARE: verified, in the .bib but NOT cited anywhere yet. ---
+% Add \cite{klatt} (e.g. in Sec. 3, on duration as a linguistic cue) only if
+% page 5 still has room after recompiling; it costs about 4 lines.
+@article{klatt,
+  author  = {Dennis H. Klatt},
+  title   = {Linguistic Uses of Segmental Duration in {English}: Acoustic and Perceptual Evidence},
+  journal = {J. Acoust. Soc. Am.},
+  volume  = {59},
+  number  = {5},
+  pages   = {1208--1221},
+  year    = {1976},
+  note    = {doi: 10.1121/1.380986}
+}
+
+% ============================================================
+% ADDED v11 -- Hakka / checked-tone / low-resource-TTS focused.
+% DOIs verified this session EXCEPT cheng2021 (see its comment).
+% ============================================================
+
+% Introduction: a real low-resource TTS paper (replaces HuBERT)
+@inproceedings{park,
+  author    = {Seongyeon Park and Myungseo Song and Bohyung Kim and Tae-Hyun Oh},
+  title     = {Unsupervised Pre-Training for Data-Efficient Text-to-Speech on Low Resource Languages},
+  booktitle = {Proc. IEEE Int. Conf. Acoust., Speech, Signal Process. (ICASSP)},
+  pages     = {1--5},
+  year      = {2023},
+  note      = {doi: 10.1109/ICASSP49357.2023.10094994}
+}
+
+% Introduction: Hakka checked vs. unchecked tones, acoustic study
+@article{chengchang,
+  author  = {Ming-Chung Cheng and Kuo-Chih Chang},
+  title   = {Tones in {Hakka} Infant-Directed Speech: An Acoustic Perspective},
+  journal = {Language and Linguistics},
+  volume  = {15},
+  number  = {3},
+  pages   = {341--390},
+  year    = {2014},
+  note    = {doi: 10.1177/1606822X14520662}
+}
+
+% Introduction: checked-tone duration studied explicitly for TTS in a related Sinitic language
+@inproceedings{xucantonese,
+  author    = {Xiaoying Xu and Jianhua Tao and Ling Zhang and Yingchao Lu},
+  title     = {The Duration Analysis of the Checked Tones in {Cantonese} Speech},
+  booktitle = {Proc. Int. Symp. Chinese Spoken Language Processing (ISCSLP)},
+  pages     = {440--445},
+  year      = {2010},
+  note      = {doi: 10.1109/ISCSLP.2010.5684487}
+}
+
+% Sec. 2.2: Sixian Hakka citation tones analysed with a semitone transformation
+% -------------------------------------------------------------------------------
+% Article confirmed: Ming-Chung Cheng, 2021, Journal of National Taiwan Normal
+%   University (Linguistics & Literature) 66(1): 89-114, in Chinese.
+% DOI added on the author's confirmation. It is NOT registered with Crossref
+%   (Airiti registers through a different agency), so it could not be resolved
+%   independently -- click it once in a browser before submitting.
+% The underscore is escaped as \_ because IEEEbib typesets note{} in text mode.
+% -------------------------------------------------------------------------------
+@article{cheng2021,
+  author  = {Ming-Chung Cheng},
+  title   = {Acoustic Analysis of the Citation Tones in {Miaoli} {Sixian} {Hakka}: Based on Semitone Transformation Formula},
+  journal = {J. National Taiwan Normal Univ.},
+  volume  = {66},
+  number  = {1},
+  pages   = {89--114},
+  year    = {2021},
+  note    = {doi: 10.6210/JNTNU.202103\_66(1).0004}
+}
+
+% Sec. 2.2: pitch-target realization / undershoot (replaces Lindblom 1963)
+@article{xuwang,
+  author  = {Yi Xu and Q. Emily Wang},
+  title   = {Pitch Targets and Their Realization: Evidence from {Mandarin} {Chinese}},
+  journal = {Speech Communication},
+  volume  = {33},
+  number  = {4},
+  pages   = {319--337},
+  year    = {2001},
+  note    = {doi: 10.1016/S0167-6393(00)00063-7}
+}
+
+% Sec. 3: the spectral-envelope estimator the text actually describes (replaces WORLD)
+@article{cheaptrick,
+  author  = {Masanori Morise},
+  title   = {{CheapTrick}, a Spectral Envelope Estimator for High-Quality Speech Synthesis},
+  journal = {Speech Communication},
+  volume  = {67},
+  pages   = {1--7},
+  year    = {2015},
+  note    = {doi: 10.1016/j.specom.2014.09.003}
+}
+
+
+% ---- added in the rebuttal revision (v25) ----
+@inproceedings{vits,
+  author    = {Jaehyeon Kim and Jungil Kong and Juhee Son},
+  title     = {Conditional Variational Autoencoder with Adversarial Learning for End-to-End Text-to-Speech},
+  booktitle = {Proc. Int. Conf. Mach. Learn. (ICML)},
+  pages     = {5530--5540},
+  year      = {2021}
+}
+
+@inproceedings{xtts,
+  author    = {Edresson Casanova and Kelly Davis and Eren G{\"o}lge and others},
+  title     = {{XTTS}: A Massively Multilingual Zero-Shot Text-to-Speech Model},
+  booktitle = {Proc. Interspeech},
+  year      = {2024}
+}
+
+@misc{raon,
+  author       = {Semin Kim and Seungjun Chung and Taehong Moon and others},
+  title        = {{Raon-OpenTTS}: Open Models and Data for Robust Text-to-Speech},
+  howpublished = {arXiv:2605.20830},
+  year         = {2026}
+}
