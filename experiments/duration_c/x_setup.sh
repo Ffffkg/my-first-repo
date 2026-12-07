@@ -26,9 +26,8 @@ for p in ("torch", "torchaudio", "numpy"):
 PY
 echo "  鎖定版本:$(tr '\n' ' ' < /tmp/xtts_constraints.txt)"
 pip install -q -c /tmp/xtts_constraints.txt "coqui-tts>=0.27,<0.29" "huggingface_hub>=0.36"
-if python -c "import torch,sys; v=tuple(int(x) for x in torch.__version__.split('+')[0].split('.')[:2]); sys.exit(0 if v >= (2, 9) else 1)"; then
-  pip install -q -c /tmp/xtts_constraints.txt torchcodec || echo "  (torchcodec 安裝失敗;若讀音檔出錯再處理)"
-fi
+# torchcodec 的預編譯版常與 torch 的 CUDA 版本對不上;不使用它(xtts_io.patch_cleaners 改用 soundfile 讀音檔)
+pip uninstall -y -q torchcodec 2>/dev/null || true
 python -c "import torch, TTS; print('  torch', torch.__version__, 'CUDA', torch.cuda.is_available(), 'coqui-tts', TTS.__version__)"
 
 echo "===== 2. 官方 XTTS v2 檔案"

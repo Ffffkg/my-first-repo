@@ -17,9 +17,19 @@ SR_OUT = 24000
 
 
 def patch_cleaners():
-    """XTTS tokenizer 的 multilingual_cleaners 會展開數字;換成只轉小寫、合併空白。訓練與推論都要先呼叫。"""
+    """訓練與推論都要先呼叫:
+    1. XTTS tokenizer 的 multilingual_cleaners 會展開數字;換成只轉小寫、合併空白。
+    2. torchaudio 新版讀音檔要 torchcodec(常與 torch 的 CUDA 版本對不上);改用 soundfile 讀,結果相同(float32、[聲道, 樣本])。"""
+    import soundfile as sf
+    import torch
+    import torchaudio
     import TTS.tts.layers.xtts.tokenizer as T
     T.multilingual_cleaners = lambda text, lang: " ".join(str(text).lower().split())
+
+    def _load(path, *args, **kwargs):
+        x, sr = sf.read(str(path), dtype="float32", always_2d=True)
+        return torch.from_numpy(x.T.copy()), sr
+    torchaudio.load = _load
 
 
 def exp_dir(exp):
