@@ -286,6 +286,9 @@ def cmd_score(args):
         t = toks[k["tid"]]
         rows.append({"tid": k["tid"], "dialect": t["dialect"], "et": bool(int(k["entering"])), "nat_expert": t["expert_dur"],
                      "model": float(k["model_ms"]), "mfa_syn": float(k["mfa_syn_ms"]), "man_A": lab["A_teacher"], "man_B": lab["B_kenfang"]})
+    if not rows:
+        print(f"還沒有標註:{len(miss)} 個合成片段的 TextGrid 都還是空白的(要先在 Praat 插入母音起訖兩條邊界、存檔)。")
+        return
     L = [f"# 合成語音的人工標註結果({len(rows)} 個合成 token{';未標 ' + str(len(miss)) if miss else ''})\n",
          "偏差 = 合成端時長 − 真人端專家時長(同一個 token)。\n",
          "| 合成端的量法 | 入聲偏差 [95% CI] | 舒聲偏差 [95% CI] | 入聲 − 舒聲 [95% CI] |", "|---|---|---|---|"]
