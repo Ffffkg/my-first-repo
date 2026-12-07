@@ -66,7 +66,7 @@ for d in sixian hailu; do
   [ -n "$s1" ] && ARGS+=(--seeds "$d:1h=${s1%,}") && ARGS+=(--arch "$d:Matcha-TTS=${s1%,}")
   [ -n "$s10" ] && ARGS+=(--seeds "$d:10h=${s10%,}")
   for key in "${!EXTRA[@]}"; do
-    [ "${key%%:*}" = "$d" ] && ARGS+=(--seeds "$d:${key#*:}(論文最大資料量)=$E/rb_${d}_${key#*:},${EXTRA[$key]%,}")
+    [ "${key%%:*}" = "$d" ] && ARGS+=(--seeds "$d:${key#*:}(論文三種子模型)=$E/rb_${d}_${key#*:},${EXTRA[$key]%,}")
   done
   x=$(sys_dirs vbase "$d") && [ -n "$x" ] && ARGS+=(--arch "$d:VITS=$x")
   x=$(sys_dirs raon_40k "$d") && [ -n "$x" ] && ARGS+=(--arch "$d:Raon-OpenTTS=$x")

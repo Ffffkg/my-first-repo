@@ -1070,3 +1070,32 @@ def test_rb_analysis_short_segment_control(tmp_path):
     c1 = make(tmp_path / "true", 15.0)
     (e_ref1, _), (m1, _) = RB.reg_effect(c1, True), RB.cem(c1)
     assert 12 < e_ref1[0] < 18 and e_ref1[1] > 0 and 10 < m1[0] < 20
+
+
+def test_rb_reconcile_identity(tmp_path):
+    """同一批音節:ΔBias(模型) − ΔBias(波形) = 量法差距之差(恆等式誤差應為 0)。"""
+    from hakka_c.csvio import write_rows
+    rng = np.random.default_rng(1)
+    E = tmp_path / "eval"
+    for d in ("sixian", "hailu"):
+        for h in ("1h", "5h", "10h", "30h", "48h"):
+            ev = E / f"rb_{d}_{h}"
+            ev.mkdir(parents=True)
+            base, wv, at = [], [], []
+            for u in range(30):
+                for k in range(8):
+                    et = int(k % 4 == 0)
+                    ref = rng.normal(80 if et else 130, 20)
+                    row = {"stem": f"XF-{u}", "syl_idx": k, "spk": u % 2, "entering": et, "ref_ms": ref,
+                           "nuc_phone": "a", "word": "sa", "prepausal": 0}
+                    wv.append({**row, "pred_ms": ref + rng.normal(0, 10)})
+                    at.append({**row, "pred_ms": ref + (25 if et else 8) + rng.normal(0, 10)})
+            write_rows(ev / "syllables_wave.csv", wv)
+            write_rows(ev / "syllables_attn_d1.csv", at)
+            json.dump({"n_et": 70, "n_non": 190, "delta_bias": [17.0, 15.0, 19.0]}, open(ev / "summary.json", "w"))
+    out = subprocess.run([sys.executable, str(ROOT / "rb_reconcile.py"), "--eval-root", str(E), "--out", str(tmp_path / "r.md")],
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    line = [l for l in out.stdout.splitlines() if l.startswith("| rb_sixian_1h")][0]
+    assert line.split("|")[-2].strip() in ("0.0e+00",) or abs(float(line.split("|")[-2])) < 1e-9
+    assert "60/180(10/10)" in line
