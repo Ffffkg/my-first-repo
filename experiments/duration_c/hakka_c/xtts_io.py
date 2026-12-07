@@ -45,7 +45,7 @@ def load_model(ckpt=None, device="cuda", log=print):
     patch_cleaners()
     cfg = XttsConfig()
     cfg.load_json(str(BASE / "config.json"))
-    model = Xtts.init_from_config(cfg)
+    model = Xtts(cfg)
     model.load_checkpoint(cfg, checkpoint_path=str(BASE / "model.pth"), vocab_path=str(BASE / "vocab.json"), use_deepspeed=False)
     if ckpt is not None:
         sd = model.get_compatible_checkpoint_state_dict(Path(ckpt))
@@ -54,4 +54,6 @@ def load_model(ckpt=None, device="cuda", log=print):
         if any(g == "gpt" for g in groups):
             raise RuntimeError(f"微調 checkpoint 缺少 GPT 權重:{res.missing_keys[:5]}")
         log(f"載入微調權重 {ckpt}(沿用官方權重的部分:{groups or '無'};多出的鍵 {len(res.unexpected_keys)} 個)")
-    return model.to(device).eval()
+    model.to(device)
+    model.eval()          # Xtts.eval() 不回傳模型本身(回傳 None),所以分開寫
+    return model
