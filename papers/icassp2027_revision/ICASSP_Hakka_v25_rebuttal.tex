@@ -209,14 +209,15 @@ entering minus non-entering.\minipargap
 \noindent\textbf{Shortening is most evident at the vowel level}\\*
 At the syllable level, the entering- vs.\ non-entering-tone duration contrast was small
 ($d=-0.08$, Sixian; $d=-0.19$, Hailu). At the vowel-nucleus level, entering tones were
-substantially shorter ($d=-0.88$, Sixian; $d=-0.76$, Hailu; Fig.~\ref{fig:duration}).
-Because unreleased stop codas contain closure intervals with weak acoustic evidence,
+substantially shorter ($d=-0.88$, Sixian; $d=-0.76$, Hailu; Fig.~\ref{fig:duration}):
+entering vowel nuclei were 36--42\% shorter than non-entering nuclei, whereas whole
+syllables differed by only 3--7\%. Because unreleased stop codas contain closure intervals with weak acoustic evidence,
 syllable-level duration is less informative, and entering-tone duration was assessed at
 the vowel nucleus.
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.68\linewidth]{fig1_dual}
+\includegraphics[width=0.8\linewidth]{fig1_dual}
 \vspace{-0.45ex}
 \caption{Entering- and non-entering-tone durations at the syllable and vowel-nucleus
 levels in Sixian and Hailu}
@@ -257,46 +258,6 @@ $\Delta$AUC (95\% CI) & $+0.06\,[+0.02,+0.10]$ & $+0.16\,[+0.09,+0.23]$\\
 % ---------------- 3. Entering-Tone Duration Evaluation ----------------
 \section{Methodology}
 \label{sec:eval}
-\noindent\textbf{Workflow}\\*
-Fig.~\ref{fig:flow} summarizes the procedure. References $d_i$ were MFA durations of the
-held-out natural recordings, checked manually on a subset. Each system trained on a nested
-subset synthesized the held-out utterances, and every synthesized vowel was measured both
-inside the model and on the waveform before comparison with $d_i$.
-\begin{figure}[!t]
-\centering
-\begin{tikzpicture}[x=1cm, y=1cm, font=\scriptsize,
-  box/.style={draw, rounded corners=1.5pt, align=center, inner sep=1.8pt,
-              text width=2.55cm},
-  key/.style={box, fill=black!7},
-  arr/.style={-{Stealth[length=1.4mm]}, semithick}]
-\node[box] (c)   at (0,0)       {HAT corpus};
-\node[box] (sp)  at (2.85,0)    {Prompt-disjoint split};
-\node[box] (ns)  at (5.7,0)     {Nested subsets, 1--48\,h};
-\node[box] (ac)  at (0,-0.7)    {Acoustic analysis};
-\node[box] (te)  at (2.85,-0.7) {Held-out test set};
-\node[box] (tr)  at (5.7,-0.7)  {TTS training};
-\node[box] (ref) at (0,-1.6)    {Reference $d_i$};
-\node[key] (dm)  at (2.85,-1.6) {$\hat d_i\Mx$: model-assigned\\duration allocation};
-\node[key] (dw)  at (5.7,-1.6)  {$\hat d_i\Wx$: MFA on\\synthesized speech};
-\node[box, text width=8.25cm] (me) at (2.85,-2.55)
-  {Metrics against $d_i$: ET-VBias, $\Delta$Bias, $\Delta$Gap, MCD, F0-RMSE;\\
-   controls, training seeds, other architectures};
-\draw[arr] (c) -- (sp);
-\draw[arr] (sp) -- (ns);
-\draw[arr] (c) -- (ac);
-\draw[arr] (sp) -- (te);
-\draw[arr] (ns) -- (tr);
-\draw[arr] (te) -- (ref);
-\draw[arr] (tr) -- (dm);
-\draw[arr] (tr) -- (dw);
-\draw[arr] (ref) -- (ref |- me.north);
-\draw[arr] (dm) -- (dm |- me.north);
-\draw[arr] (dw) -- (dw |- me.north);
-\end{tikzpicture}
-\caption{Workflow of the benchmark and duration analyses}
-\label{fig:flow}
-\end{figure}
-\minipargap
 \noindent\textbf{Two measurements of synthesized duration}\\*
 Let $E$ and $N$ be the sets of entering and non-entering vowel nuclei and $d_i$ the
 reference duration from the natural recording. The synthesized duration $\hat d_i$ was
@@ -360,6 +321,45 @@ Overall & 40 & 5.5 & 0.982 & $+23.3$ & $+21.1$ & $[+11.8,+30.1]$\\
 \bottomrule
 \end{tabular}
 \end{table}
+\noindent\textbf{Workflow}\\*
+Fig.~\ref{fig:flow} summarizes the procedure described above. References $d_i$ were MFA durations of the
+held-out natural recordings, checked manually on a subset. Each system trained on a nested
+subset synthesized the held-out utterances, and every synthesized vowel was measured both
+inside the model and on the waveform before comparison with $d_i$.
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm, font=\scriptsize,
+  box/.style={draw, rounded corners=1.5pt, align=center, inner sep=1.8pt,
+              text width=2.55cm},
+  key/.style={box, fill=black!7},
+  arr/.style={-{Stealth[length=1.4mm]}, semithick}]
+\node[box] (c)   at (0,0)       {HAT corpus};
+\node[box] (sp)  at (2.85,0)    {Prompt-disjoint split};
+\node[box] (ns)  at (5.7,0)     {Nested subsets, 1--48\,h};
+\node[box] (ac)  at (0,-0.7)    {Acoustic analysis};
+\node[box] (te)  at (2.85,-0.7) {Held-out test set};
+\node[box] (tr)  at (5.7,-0.7)  {TTS training};
+\node[box] (ref) at (0,-1.6)    {Reference $d_i$};
+\node[key] (dm)  at (2.85,-1.6) {$\hat d_i\Mx$: model-assigned\\duration allocation};
+\node[key] (dw)  at (5.7,-1.6)  {$\hat d_i\Wx$: MFA on\\synthesized speech};
+\node[box, text width=8.25cm] (me) at (2.85,-2.55)
+  {Metrics against $d_i$: ET-VBias, $\Delta$Bias, $\Delta$Gap, MCD, F0-RMSE;\\
+   controls, training seeds, other architectures};
+\draw[arr] (c) -- (sp);
+\draw[arr] (sp) -- (ns);
+\draw[arr] (c) -- (ac);
+\draw[arr] (sp) -- (te);
+\draw[arr] (ns) -- (tr);
+\draw[arr] (te) -- (ref);
+\draw[arr] (tr) -- (dm);
+\draw[arr] (tr) -- (dw);
+\draw[arr] (ref) -- (ref |- me.north);
+\draw[arr] (dm) -- (dm |- me.north);
+\draw[arr] (dw) -- (dw |- me.north);
+\end{tikzpicture}
+\caption{Workflow of the benchmark and duration analyses}
+\label{fig:flow}
+\end{figure}
 
 % ---------------- 4. Experiments and Results ----------------
 \section{Experiments and Results}
@@ -378,7 +378,11 @@ is reported on the re-run tokens. Measured on the waveforms, ET-VBias ranged fro
 $+1.2$\,ms. Nine of the ten $\Delta$Bias\,W intervals included zero, and the remaining one
 (Sixian 5\,h) was negative. $\Delta$Gap was 7.1--21.7\,ms with all CIs above zero: the
 model-assigned allocation overstated entering vowels more than non-entering vowels, and this
-difference accounted for the model-assigned excess. For entering vowels, $\hat d\Mx$ and $\hat d\Wx$ were only moderately
+difference accounted for the model-assigned excess. In Sixian 48\,h, for example,
+model-assigned durations exceeded waveform-measured durations by 27.1\,ms for entering
+vowels but by only 5.6\,ms for non-entering vowels; this $\Delta$Gap of $+21.5$\,ms
+accounted for nearly all of $\Delta$Bias\,M ($+23.5$\,ms), leaving $\Delta$Bias\,W at
+$+2.1$\,ms. For entering vowels, $\hat d\Mx$ and $\hat d\Wx$ were only moderately
 correlated ($r=0.38$--$0.71$), so token-level model-assigned durations were not a reliable proxy for
 the realized durations.
 
@@ -443,7 +447,8 @@ with the same procedure (Table~\ref{tab:arch}): VITS \cite{vits} trained from sc
 Raon-OpenTTS \cite{raon}, a 0.3B diffusion transformer without a duration predictor
 (pretrained on English, fine-tuned; 16\,kHz; total length from the speaker's rate); and
 XTTS v2 \cite{xtts}, which autoregressively generates speech tokens without a duration
-predictor (GPT fine-tuned; 94.8--99.0\% of outputs aligned). Only VITS-Hailu showed a significantly positive $\Delta$Bias\,W (95\% CIs in brackets). Here
+predictor (GPT fine-tuned; 94.8--99.0\% of outputs aligned). Raon-OpenTTS and XTTS v2 expose no per-symbol
+durations, so only waveform-measured durations could be computed for them. Only VITS-Hailu showed a significantly positive $\Delta$Bias\,W (95\% CIs in brackets). Here
 Matcha-TTS was trained with a fixed 40k-step schedule.
 
 \begin{table}[H]
@@ -492,15 +497,11 @@ discrepancy between the two measures was itself larger for entering vowels (by
 work.
 
 \par
-\vspace{-0.2ex}
-\begin{center}
-\textbf{ACKNOWLEDGMENTS}
-\end{center}
-\vspace{-1.0ex}
+\vspace{1.2ex}
+{\centering\bfseries ACKNOWLEDGMENTS\par}\nobreak\vspace{0.6ex}\nobreak
 The research was funded by the National Science and Technology Council of the Republic of China under contract number NSTC114-2115-M-033-004. HAT was provided by the Hakka Affairs Council/ACLCLP (No.~2024-005). No new recordings or identifiable data were collected, and no conflicts have been declared. The GenAI tool was used to assist with English translation, improve readability, and refine English grammar. After using the tool, the authors reviewed and edited the content as needed and took responsibility for the final technical content.
 
 % ---------------- References ----------------
-\newpage
 \bibliographystyle{IEEEbib}
 \bibliography{strings,refs}
 
