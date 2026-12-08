@@ -1,0 +1,13 @@
+We thank the reviewers. Addressing the shared concern (4EDC, A3F5, 022C), we re-synthesized all ten benchmark conditions (same checkpoints, same 100 test sentences) and re-aligned the synthesized waveforms with the same MFA model to measure realized vowel durations.
+
+1. Model-assigned vs. realized durations. The model-derived ET-VBias in Table 6 was reproduced exactly (+5.6 to +35.0 ms). Measured on waveforms, ET-VBias ranged from -6.2 to +1.2 ms, and the entering-minus-non-entering difference was not significantly positive in any condition (-5.7 to +2.9 ms). On identical tokens, the reduction in this difference equals the gap between entering and non-entering model-minus-waveform discrepancies (+7.1 to +27.5 ms, all CIs above zero). Model-assigned durations therefore overstate entering vowels. We will revise the title, abstract and conclusions, report MFA-estimated waveform durations as the primary measure, and present model-derived durations as a contrast showing this discrepancy.
+
+2. Controls (4EDC, 022C). Adjusting for vowel identity, speaker, onset and prepausal position, waveform-based entering effects ranged from -4.5 to +6.3 ms. Among tokens with overlapping reference durations, no entering excess appeared in either measure; we therefore cannot exclude a general short-segment effect and will state this explicitly.
+
+3. Seed uncertainty (4EDC). For the paper's three-seed models, seed-level intervals (t, n = 3) are reported separately from utterance resampling: waveform ET-VBias +0.3 [-8.4, +9.1] ms (Sixian 48 h), +0.7 [-5.4, +6.8] ms (Sixian 10 h) and -1.3 [-2.4, -0.3] ms (Hailu 47.2 h).
+
+4. Architectures (A3F5). Waveform measurement does not require exposed durations. At 1 h with three seeds each, we evaluated VITS, Raon-OpenTTS (diffusion transformer without a duration predictor) and XTTS v2 (autoregressive speech tokens without a duration predictor; 95-99% of outputs aligned). The entering-minus-non-entering difference ranged from -6.4 to +7.0 ms and was positive and significant only for VITS-Hailu.
+
+5. Manual validation (4EDC). A second annotator labeled 80 natural clips (ICC 0.92; 0.82 for entering vowels; expert-MFA ICC 0.99). Paired manual annotation of synthesized waveforms has been prepared but not completed; until it is, claims will be limited to MFA-estimated durations.
+
+6. Scope (A3F5, 4EDC). No listening test was conducted, so we make no perceptual claims. Conclusions will be bounded to four speakers and the tested architectures, and reference [20] will be corrected.
