@@ -26,7 +26,6 @@
 \usepackage{spconf,amsmath,amssymb,graphicx,booktabs,array,xcolor,float,etoolbox,cite,flafter}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta}
-\allowdisplaybreaks
 \setlength{\textfloatsep}{5pt plus 2pt minus 2pt}
 \setlength{\intextsep}{3.5pt plus 1.5pt minus 1.5pt}
 \setlength{\abovecaptionskip}{1pt}
@@ -162,11 +161,11 @@ Hailu  & 61.9 & 47.2 & 47.2 & 2 & 41.4\%\\
 
 \minipargap
 \noindent\textbf{Prompt-level disjoint split}\\*
-In Hailu, 41.4\% of prompt cards were recorded by both speakers (10.5\% in Sixian). An
-utterance-level random split could therefore place different recordings of identical
-prompt text in the training and held-out sets. The prompt card was therefore used as the
-splitting unit, and disjointness was verified programmatically at both the prompt-card and
-utterance-text levels (Table~\ref{tab:splits}; parentheses give prompt-card counts).
+In Hailu, 41.4\% of prompt cards were recorded by both speakers (10.5\% in Sixian), so an
+utterance-level random split could place recordings of identical prompt text in both the
+training and held-out sets. The prompt card was therefore the splitting unit, and
+disjointness was verified at the prompt-card and utterance-text levels
+(Table~\ref{tab:splits}; parentheses give prompt-card counts).
 
 \begin{table}[H]
 \centering
@@ -192,14 +191,12 @@ speaker-balanced subsets $\mathcal{D}_{1\mathrm{h}} \subset \mathcal{D}_{5\mathr
 The largest subsets contained 48.0\,h (Sixian) and 47.2\,h (Hailu, the full training pool).
 \minipargap
 \noindent\textbf{Text front end and training setup}\\*
-Romanized transcriptions were deterministically segmented into phone-level tokens and
-mapped to single Unicode Private Use Area (PUA) code points for the Matcha-TTS character
-tokenizer; the joint tone-attached vocabulary contained 196 symbols. All systems used the
-same configuration and were trained with Adam (learning rate $1\times10^{-4}$, batch size
-16, up to 200{,}000 steps, seed 1234); checkpoints were selected by the lowest validation
-loss. Waveforms were synthesized with the universal HiFi-GAN vocoder \cite{hifigan}. All
-systems were evaluated on the first 100 utterances of each test partition after
-lexicographic sorting by filename stem.
+Romanized transcriptions were segmented into phone-level tokens and mapped to Unicode
+Private Use Area (PUA) code points for the Matcha-TTS tokenizer (196 tone-attached
+symbols). All systems used the same configuration (Adam, learning rate $1\times10^{-4}$,
+batch size 16, up to 200{,}000 steps, seed 1234), with checkpoints selected by the lowest
+validation loss and waveforms synthesized by the universal HiFi-GAN vocoder \cite{hifigan}.
+Evaluation used the first 100 utterances of each test partition sorted by filename.
 
 \subsection{Entering-tone acoustic characteristics}
 \label{sec:acoustic}
@@ -212,16 +209,14 @@ entering minus non-entering.\minipargap
 \noindent\textbf{Shortening is most evident at the vowel level}\\*
 At the syllable level, the entering- vs.\ non-entering-tone duration contrast was small
 ($d=-0.08$, Sixian; $d=-0.19$, Hailu). At the vowel-nucleus level, entering tones were
-substantially shorter ($d=-0.88$, Sixian; $d=-0.76$, Hailu; Fig.~\ref{fig:duration}):
-entering vowel nuclei were 36--42\% shorter than non-entering nuclei, whereas whole
-syllables differed by only 3--7\%.
+substantially shorter ($d=-0.88$, Sixian; $d=-0.76$, Hailu; Fig.~\ref{fig:duration}).
 Because unreleased stop codas contain closure intervals with weak acoustic evidence,
 syllable-level duration is less informative, and entering-tone duration was assessed at
 the vowel nucleus.
 
-\begin{figure}[H]
+\begin{figure}[!t]
 \centering
-\includegraphics[width=0.75\linewidth]{fig1_dual}
+\includegraphics[width=0.68\linewidth]{fig1_dual}
 \vspace{-0.45ex}
 \caption{Entering- and non-entering-tone durations at the syllable and vowel-nucleus
 levels in Sixian and Hailu}
@@ -262,7 +257,11 @@ $\Delta$AUC (95\% CI) & $+0.06\,[+0.02,+0.10]$ & $+0.16\,[+0.09,+0.23]$\\
 % ---------------- 3. Entering-Tone Duration Evaluation ----------------
 \section{Methodology}
 \label{sec:eval}
-\noindent Fig.~\ref{fig:flow} summarizes the workflow of this study.
+\noindent\textbf{Workflow}\\*
+Fig.~\ref{fig:flow} summarizes the procedure. References $d_i$ were MFA durations of the
+held-out natural recordings, checked manually on a subset. Each system trained on a nested
+subset synthesized the held-out utterances, and every synthesized vowel was measured both
+inside the model and on the waveform before comparison with $d_i$.
 \begin{figure}[!t]
 \centering
 \begin{tikzpicture}[x=1cm, y=1cm, font=\scriptsize,
@@ -273,15 +272,15 @@ $\Delta$AUC (95\% CI) & $+0.06\,[+0.02,+0.10]$ & $+0.16\,[+0.09,+0.23]$\\
 \node[box] (c)   at (0,0)       {HAT corpus};
 \node[box] (sp)  at (2.85,0)    {Prompt-disjoint split};
 \node[box] (ns)  at (5.7,0)     {Nested subsets, 1--48\,h};
-\node[box] (ac)  at (0,-0.85)   {Acoustic analysis\\(Sec.~2.2)};
-\node[box] (te)  at (2.85,-0.85) {Held-out test set\\(natural speech)};
-\node[box] (tr)  at (5.7,-0.85) {TTS training\\(four architectures)};
-\node[box] (ref) at (0,-1.95)   {Reference $d_i$\\(MFA; manual check)};
-\node[key] (dm)  at (2.85,-1.95) {$\hat d_i\Mx$: model-assigned\\duration allocation};
-\node[key] (dw)  at (5.7,-1.95) {$\hat d_i\Wx$: MFA on\\synthesized speech};
-\node[box, text width=8.25cm] (me) at (2.85,-2.95)
-  {Metrics against $d_i$: ET-VBias, $\Delta$Bias, $\Delta$Gap, MCD, F0-RMSE (Sec.~3);\\
-   controls, training seeds, other architectures (Sec.~4)};
+\node[box] (ac)  at (0,-0.7)    {Acoustic analysis};
+\node[box] (te)  at (2.85,-0.7) {Held-out test set};
+\node[box] (tr)  at (5.7,-0.7)  {TTS training};
+\node[box] (ref) at (0,-1.6)    {Reference $d_i$};
+\node[key] (dm)  at (2.85,-1.6) {$\hat d_i\Mx$: model-assigned\\duration allocation};
+\node[key] (dw)  at (5.7,-1.6)  {$\hat d_i\Wx$: MFA on\\synthesized speech};
+\node[box, text width=8.25cm] (me) at (2.85,-2.55)
+  {Metrics against $d_i$: ET-VBias, $\Delta$Bias, $\Delta$Gap, MCD, F0-RMSE;\\
+   controls, training seeds, other architectures};
 \draw[arr] (c) -- (sp);
 \draw[arr] (sp) -- (ns);
 \draw[arr] (c) -- (ac);
@@ -305,8 +304,10 @@ obtained in two ways. The model-assigned duration $\hat d_i\Mx$ was read from th
 Matcha-TTS duration/alignment allocation \cite{matcha} (rounded frame counts, with each
 inserted blank token split equally between its neighbors). The waveform-measured duration
 $\hat d_i\Wx$ was obtained by forced alignment \cite{mfa,zalkow}, re-aligning each synthesized
-waveform with the same Hakka-specific Montreal Forced Aligner (MFA) model used for the references,
-averaged over five synthesis seeds. The metrics, computed with either measure, were
+waveform with the same Hakka-specific Montreal Forced Aligner (MFA) model used for the
+references; each vowel interval was matched to its reference token by utterance and
+syllable position and averaged over five synthesis seeds. With either measure, the metrics
+were defined as
 \begin{align}
 \text{ET-VBias} &= \tfrac{1}{|E|}\textstyle\sum_{i\in E}(\hat d_i - d_i),\\
 \Delta\text{Bias} &= \text{ET-VBias} - \text{NonET-VBias},\\
