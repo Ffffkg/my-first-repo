@@ -3,7 +3,8 @@
 % HOW TO USE:
 %   1. In Overleaf, paste this over the contents of Template.tex.
 %   2. Images needed: fig1_dual.png only (fig2_fixed, fig4_2x2, fig4_deltabias are no longer used).
-%   3. Replace refs.bib with the v25 refs.bib (adds vits, xtts, raon; [20] -> "Proc. Interspeech").
+%   3. Replace refs.bib with the v25 refs.bib (adds vits, xtts, raon, zalkow; cites glowtts and
+%      fastspeech2 again; MFA -> "Proc. Interspeech").
 %      Keep spconf.sty, IEEEbib.bst, strings.bib.
 %   4. Recompile (pdfLaTeX). If citations show [?], Recompile once more.
 % v25 changes (responses to reviewers 4EDC, A3F5, 022C):
@@ -108,10 +109,11 @@ relevance of checked-tone duration but did not provide a controlled Hakka benchm
 data scales.\minipargap
 Measuring this duration in synthesized speech raises a methodological question. Models
 with explicit duration prediction expose a per-symbol frame allocation that can be read
-directly, but the vowel boundary realized in the waveform need not coincide with it, and
+directly \cite{glowtts,matcha}, but the vowel boundary realized in the waveform need not coincide with it, and
 models without explicit durations expose no allocation at all. This study therefore
 compared, on the same vowels, durations assigned inside the model with durations measured
-on the synthesized waveform by forced alignment. The objective was to determine whether
+on the synthesized waveform by forced alignment \cite{mfa}, which is widely used to
+obtain phone durations in TTS \cite{fastspeech2,zalkow}. The objective was to determine whether
 low-resource Hakka TTS preserved short entering-tone vowels, and whether this conclusion
 depended on how synthesized durations were measured.\minipargap
 This study made three contributions. (i) A controlled dual-variety Hakka TTS benchmark
@@ -261,8 +263,8 @@ reference duration from the natural recording. The synthesized duration $\hat d_
 obtained in two ways. The model-assigned duration $\hat d_i\Mx$ was read from the
 Matcha-TTS duration/alignment allocation \cite{matcha} (rounded frame counts, with each
 inserted blank token split equally between its neighbors). The waveform-measured duration
-$\hat d_i\Wx$ was obtained by re-aligning each synthesized waveform with the same
-Hakka-specific Montreal Forced Aligner (MFA) model \cite{mfa} used for the references,
+$\hat d_i\Wx$ was obtained by forced alignment \cite{mfa,zalkow}, re-aligning each synthesized
+waveform with the same Hakka-specific Montreal Forced Aligner (MFA) model used for the references,
 averaged over five synthesis seeds. The metrics, computed with either measure, were
 \begin{align}
 \text{ET-VBias} &= \tfrac{1}{|E|}\textstyle\sum_{i\in E}(\hat d_i - d_i),\\
@@ -286,9 +288,10 @@ for multi-seed models, seed-level $t$-intervals ($n=3$) are reported separately.
 \noindent\textbf{Manual validation of the references}\\*
 A trained phonetician annotated held-out entering-tone vowels in natural speech (onset:
 stable periodicity and formant structure; offset: end of periodicity before stop closure).
-MFA and manual references agreed closely (Table~\ref{tab:manual}; MAE 5.5\,ms, $r=0.982$),
-and the model-assigned bias computed against the two references differed by only
-1.4--3.1\,ms, so it did not depend on the reference aligner.
+MFA and manual references agreed closely (Table~\ref{tab:manual}; MAE 5.5\,ms, $r=0.982$).
+For the largest-scale models, the model-assigned bias (model-assigned minus reference
+duration) computed against the two references differed by only 1.4--3.1\,ms, so it did
+not depend on the reference aligner.
 \ifsecondannotator
 A second annotator (the first author) independently labeled 80 natural tokens (50 entering,
 30 non-entering): agreement with the phonetician was ICC(2,1) 0.917 (MAE 13.6\,ms), with
@@ -298,8 +301,7 @@ Synthesized vowel boundaries were not manually validated; synthesized durations 
 therefore MFA estimates.
 \begin{table}[H]
 \centering
-\caption{Manual validation of natural-speech reference boundaries (largest-scale models;
-bias = model-assigned duration $-$ reference)}
+\caption{Manual validation of natural-speech references}
 \label{tab:manual}
 \footnotesize
 \setlength{\tabcolsep}{2.5pt}
@@ -323,7 +325,9 @@ Overall & 40 & 5.5 & 0.982 & $+23.3$ & $+21.1$ & $[+11.8,+30.1]$\\
 
 
 \subsection{Model-assigned versus waveform-measured bias}
-Larger training sets generally improved MCD and F0-RMSE (Table~\ref{tab:main}). Model-assigned
+Table~\ref{tab:main} lists model-assigned (M) and waveform-measured (W) results on the
+same tokens (ms; brackets: 95\% CIs). Larger training sets generally improved
+MCD and F0-RMSE. Model-assigned
 durations showed a positive entering-tone bias in all ten conditions (+5.6 to +35.0\,ms) and
 a positive $\Delta$Bias\,M (+5.5 to +23.5\,ms). Re-running all ten checkpoints reproduced the
 original ET-VBias\,M exactly; NonET-VBias\,M differed by at most 2.1\,ms, and $\Delta$Bias\,M
@@ -335,18 +339,14 @@ difference accounted for the model-assigned excess. In Sixian 48\,h, for example
 model-assigned durations exceeded waveform-measured durations by 27.1\,ms for entering
 vowels but by only 5.6\,ms for non-entering vowels; this $\Delta$Gap of $+21.5$\,ms
 accounted for nearly all of $\Delta$Bias\,M ($+23.5$\,ms), leaving $\Delta$Bias\,W at
-$+2.1$\,ms. Because both measures used the same tokens and references, no vowel was
-excluded from either side of this decomposition. Across conditions, the entering-vowel gap ranged from $+7.6$ to $+35.1$\,ms and
-the non-entering gap from $-1.1$ to $+19.1$\,ms. The two measures were only moderately correlated for entering vowels
-($r=0.38$--$0.71$), so token-level model-assigned durations were not a reliable proxy for
+$+2.1$\,ms. Across conditions, the entering-vowel gap ranged from $+7.6$ to $+35.1$\,ms and
+the non-entering gap from $-1.1$ to $+19.1$\,ms. For entering vowels, $\hat d\Mx$ and $\hat d\Wx$ were only moderately
+correlated ($r=0.38$--$0.71$), so token-level model-assigned durations were not a reliable proxy for
 the realized durations.
 
 \begin{table}[H]
 \centering
-\caption{Benchmark across nested training subsets: model-assigned (M) versus
-waveform-measured (W) vowel durations on the same tokens (ms). $\Delta$Gap: entering
-minus non-entering gap between the two measures (all 95\% CIs above zero); $r$:
-correlation of $\hat d\Mx$ and $\hat d\Wx$ for entering vowels}
+\caption{Benchmark across nested training subsets}
 \label{tab:main}
 \scriptsize
 \setlength{\tabcolsep}{1.6pt}
@@ -409,12 +409,12 @@ XTTS v2 \cite{xtts}, which autoregressively generates speech tokens without a du
 predictor (GPT fine-tuned; 94.8--99.0\% of outputs aligned). Raon-OpenTTS and XTTS v2
 expose no per-symbol durations, so only waveform-measured durations could be computed for
 them. All four systems showed a negative ET-VBias\,W ($-12.2$ to $-2.0$\,ms), and only
-VITS-Hailu showed a significantly positive $\Delta$Bias\,W.
+VITS-Hailu showed a significantly positive $\Delta$Bias\,W (95\% CIs in brackets). Here
+Matcha-TTS was trained with a fixed 40k-step schedule.
 
 \begin{table}[H]
 \centering
-\caption{Waveform-measured bias at 1\,h across architectures (ms; three training seeds;
-95\% CIs for $\Delta$Bias\,W). Matcha-TTS here used a fixed 40k-step schedule}
+\caption{Waveform-measured bias at 1\,h across architectures}
 \label{tab:arch}
 \footnotesize
 \setlength{\tabcolsep}{2.6pt}
