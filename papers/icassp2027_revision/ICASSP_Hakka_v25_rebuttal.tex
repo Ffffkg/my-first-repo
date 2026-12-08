@@ -17,8 +17,9 @@
 %     realization), Table 3 (tone inventory), Fig. 3 (Delta Bias) and Fig. 4 (metrics vs scale)
 %     removed to stay within four pages; their key numbers are kept in the text.
 %   - Layout: every table/figure is [H], placed right after the paragraph that first cites it.
-%   - Second annotator: \secondannotatorfalse by default. Switch to \secondannotatortrue ONLY if
-%     the B_kenfang boundaries were labeled independently (without MFA or expert boundaries visible).
+%   - Second annotator: ON (\secondannotatortrue), matching the rebuttal. Switch back to
+%     \secondannotatorfalse if the B_kenfang boundaries were NOT labeled independently
+%     (i.e., with MFA or expert boundaries visible).
 % ============================================================
 \documentclass{article}
 \usepackage{spconf,amsmath,amssymb,graphicx,booktabs,array,xcolor,float,etoolbox,cite,flafter}
@@ -35,7 +36,7 @@
 \newcommand{\Wx}{^{\mathrm{W}}}   % waveform-measured (MFA)
 % Second annotator on natural speech: keep FALSE unless independence is confirmed.
 \newif\ifsecondannotator
-\secondannotatorfalse
+\secondannotatortrue
 
 \makeatletter
 \patchcmd{\thebibliography}{\section{References}}{%
@@ -322,14 +323,13 @@ Overall & 40 & 5.5 & 0.982 & $+23.3$ & $+21.1$ & $[+11.8,+30.1]$\\
 
 
 \subsection{Model-assigned versus waveform-measured bias}
-Larger training sets generally improved MCD and F0-RMSE (Table~\ref{tab:main}; Hailu
-1\,h to 47.2\,h: MCD 6.34 to 5.94\,dB, F0-RMSE 2.11 to 1.89\,st). Model-assigned
+Larger training sets generally improved MCD and F0-RMSE (Table~\ref{tab:main}). Model-assigned
 durations showed a positive entering-tone bias in all ten conditions (+5.6 to +35.0\,ms) and
 a positive $\Delta$Bias\,M (+5.5 to +23.5\,ms). Re-running all ten checkpoints reproduced the
 original ET-VBias\,M exactly; NonET-VBias\,M differed by at most 2.1\,ms, and $\Delta$Bias\,M
 is reported on the re-run tokens. Measured on the waveforms, ET-VBias ranged from $-6.2$ to
 $+1.2$\,ms. Nine of the ten $\Delta$Bias\,W intervals included zero, and the remaining one
-(Sixian 5\,h) was negative (entering vowels relatively shorter). $\Delta$Gap was 7.1--21.7\,ms with all CIs above zero: the
+(Sixian 5\,h) was negative. $\Delta$Gap was 7.1--21.7\,ms with all CIs above zero: the
 model-assigned allocation overstated entering vowels more than non-entering vowels, and this
 difference accounted for the model-assigned excess. In Sixian 48\,h, for example,
 model-assigned durations exceeded waveform-measured durations by 27.1\,ms for entering
@@ -337,11 +337,9 @@ vowels but by only 5.6\,ms for non-entering vowels; this $\Delta$Gap of $+21.5$\
 accounted for nearly all of $\Delta$Bias\,M ($+23.5$\,ms), leaving $\Delta$Bias\,W at
 $+2.1$\,ms. Because both measures used the same tokens and references, no vowel was
 excluded from either side of this decomposition. Across conditions, the entering-vowel gap ranged from $+7.6$ to $+35.1$\,ms and
-the non-entering gap from $-1.1$ to $+19.1$\,ms. Neither measure changed monotonically with
-training-data size. The two measures were only moderately correlated for entering vowels
+the non-entering gap from $-1.1$ to $+19.1$\,ms. The two measures were only moderately correlated for entering vowels
 ($r=0.38$--$0.71$), so token-level model-assigned durations were not a reliable proxy for
-the realized durations. These ten models used one training seed each; seed variability is
-examined in Section~\ref{sec:seeds}.
+the realized durations.
 
 \begin{table}[H]
 \centering
@@ -393,7 +391,9 @@ general overestimation of short vowels.
 
 \subsection{Training-seed variability}
 \label{sec:seeds}
-For the three-seed models of the original benchmark, model-assigned ET-VBias means were
+The utterance-level bootstrap intervals above reflect resampling of test utterances only;
+training-seed variability was assessed separately. For the three-seed models of the original
+benchmark, model-assigned ET-VBias (mean $\pm$ SD over seeds) was
 $+21.3\pm2.7$ (Sixian 48\,h), $+22.4\pm7.3$ (Hailu 47.2\,h), and $+20.1\pm12.6$\,ms (Sixian
 10\,h). The corresponding waveform means were $+0.3\pm3.5$ (seed-level 95\% $t$-interval
 $[-8.4,+9.1]$), $-1.3\pm0.4$ ($[-2.4,-0.3]$), and $+0.7\pm2.5$\,ms ($[-5.4,+6.8]$), and the
@@ -453,13 +453,11 @@ naturalness or tone identification remain untested.
 \section{Conclusion}
 \label{sec:concl}
 Model-assigned durations from Matcha-TTS indicated a persistent entering-tone
-over-lengthening across ten low-resource Sixian and Hailu conditions (+5.6 to +35.0\,ms).
-When the same vowels
+over-lengthening across ten low-resource Sixian and Hailu conditions (+5.6 to +35.0\,ms). When the same vowels
 were measured on the synthesized waveforms, the bias was near zero ($-6.2$ to $+1.2$\,ms) and no consistent
 entering-specific excess remained, across training seeds and four architectures; the
 discrepancy between the two measures was itself larger for entering vowels (by
-7.1--21.7\,ms). Reporting both measures with a non-entering control makes such measurement
-effects visible. Entering-tone timing should therefore be evaluated on realized durations, which can
+7.1--21.7\,ms). Entering-tone timing should therefore be evaluated on realized durations, which can
 be measured for any architecture, including models without an explicit duration
 predictor; manual validation of synthesized boundaries and perceptual tests remain future
 work.
