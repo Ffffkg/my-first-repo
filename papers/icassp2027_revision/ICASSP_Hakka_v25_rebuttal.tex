@@ -24,6 +24,9 @@
 % ============================================================
 \documentclass{article}
 \usepackage{spconf,amsmath,amssymb,graphicx,booktabs,array,xcolor,float,etoolbox,cite,flafter}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\allowdisplaybreaks
 \setlength{\textfloatsep}{5pt plus 2pt minus 2pt}
 \setlength{\intextsep}{3.5pt plus 1.5pt minus 1.5pt}
 \setlength{\abovecaptionskip}{1pt}
@@ -191,9 +194,7 @@ The largest subsets contained 48.0\,h (Sixian) and 47.2\,h (Hailu, the full trai
 \noindent\textbf{Text front end and training setup}\\*
 Romanized transcriptions were deterministically segmented into phone-level tokens and
 mapped to single Unicode Private Use Area (PUA) code points for the Matcha-TTS character
-tokenizer; the joint tone-attached vocabulary contained 196 symbols. Because romanization
-was already available, this was romanization-to-phone conversion rather than
-grapheme-to-phoneme prediction. All systems used the
+tokenizer; the joint tone-attached vocabulary contained 196 symbols. All systems used the
 same configuration and were trained with Adam (learning rate $1\times10^{-4}$, batch size
 16, up to 200{,}000 steps, seed 1234); checkpoints were selected by the lowest validation
 loss. Waveforms were synthesized with the universal HiFi-GAN vocoder \cite{hifigan}. All
@@ -207,7 +208,7 @@ frame step and normalized to semitones (st) as $12\log_2(\text{F0}/\text{F0}_{\t
 \cite{cheng2021}, where $\text{F0}_{\text{ref}}$ was the speaker-specific median over voiced
 frames. The analysis covered approximately 134k syllable tokens, with duration and F0
 measured at the vowel nucleus, and used Welch's $t$-test. Cohen's $d$ was computed as
-entering minus non-entering, so negative values denote shorter entering-tone segments.\minipargap
+entering minus non-entering.\minipargap
 \noindent\textbf{Shortening is most evident at the vowel level}\\*
 At the syllable level, the entering- vs.\ non-entering-tone duration contrast was small
 ($d=-0.08$, Sixian; $d=-0.19$, Hailu). At the vowel-nucleus level, entering tones were
@@ -220,7 +221,7 @@ the vowel nucleus.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.93\linewidth]{fig1_dual}
+\includegraphics[width=0.75\linewidth]{fig1_dual}
 \vspace{-0.45ex}
 \caption{Entering- and non-entering-tone durations at the syllable and vowel-nucleus
 levels in Sixian and Hailu}
@@ -234,9 +235,13 @@ yin-ru/yang-ru F0 contrast decreased from 3.54\,st after T2 to 0.35\,st after T2
 consistent with target-undershoot accounts in which a short vowel leaves insufficient time
 to reach the tonal target \cite{zhangjie,xuwang}. A logistic-regression classifier
 distinguished entering from non-entering syllables using a 10-point F0 contour with or
-without z-scored vowel duration (balanced class weights, prompt-disjoint partition, ROC-AUC
-with 2,000 paired-bootstrap replicates). Adding duration improved AUC in both varieties
-(Table~\ref{tab:auc}), so vowel duration carried information beyond the F0 contour.
+without z-scored vowel duration (balanced class weights, prompt-disjoint partition).
+Performance was measured by the area under the receiver operating characteristic curve
+(ROC-AUC, hereafter AUC; 0.5 is chance and 1 is perfect separation). $\Delta$AUC is the gain
+from adding duration (F0 + duration minus F0 only), with a 95\% confidence interval (CI)
+from 2,000 paired-bootstrap replicates. Adding duration improved AUC in both varieties
+($\Delta$AUC $+0.06$ and $+0.16$; Table~\ref{tab:auc}), so vowel duration carried
+information beyond the F0 contour.
 
 \begin{table}[H]
 \centering
@@ -255,8 +260,44 @@ $\Delta$AUC (95\% CI) & $+0.06\,[+0.02,+0.10]$ & $+0.16\,[+0.09,+0.23]$\\
 \end{table}
 
 % ---------------- 3. Entering-Tone Duration Evaluation ----------------
-\section{Entering-Tone Duration Evaluation}
+\section{Methodology}
 \label{sec:eval}
+\noindent Fig.~\ref{fig:flow} summarizes the workflow of this study.
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm, font=\scriptsize,
+  box/.style={draw, rounded corners=1.5pt, align=center, inner sep=1.8pt,
+              text width=2.55cm},
+  key/.style={box, fill=black!7},
+  arr/.style={-{Stealth[length=1.4mm]}, semithick}]
+\node[box] (c)   at (0,0)       {HAT corpus};
+\node[box] (sp)  at (2.85,0)    {Prompt-disjoint split};
+\node[box] (ns)  at (5.7,0)     {Nested subsets, 1--48\,h};
+\node[box] (ac)  at (0,-0.85)   {Acoustic analysis\\(Sec.~2.2)};
+\node[box] (te)  at (2.85,-0.85) {Held-out test set\\(natural speech)};
+\node[box] (tr)  at (5.7,-0.85) {TTS training\\(four architectures)};
+\node[box] (ref) at (0,-1.95)   {Reference $d_i$\\(MFA; manual check)};
+\node[key] (dm)  at (2.85,-1.95) {$\hat d_i\Mx$: model-assigned\\duration allocation};
+\node[key] (dw)  at (5.7,-1.95) {$\hat d_i\Wx$: MFA on\\synthesized speech};
+\node[box, text width=8.25cm] (me) at (2.85,-2.95)
+  {Metrics against $d_i$: ET-VBias, $\Delta$Bias, $\Delta$Gap, MCD, F0-RMSE (Sec.~3);\\
+   controls, training seeds, other architectures (Sec.~4)};
+\draw[arr] (c) -- (sp);
+\draw[arr] (sp) -- (ns);
+\draw[arr] (c) -- (ac);
+\draw[arr] (sp) -- (te);
+\draw[arr] (ns) -- (tr);
+\draw[arr] (te) -- (ref);
+\draw[arr] (tr) -- (dm);
+\draw[arr] (tr) -- (dw);
+\draw[arr] (ref) -- (ref |- me.north);
+\draw[arr] (dm) -- (dm |- me.north);
+\draw[arr] (dw) -- (dw |- me.north);
+\end{tikzpicture}
+\caption{Workflow of the benchmark and duration analyses}
+\label{fig:flow}
+\end{figure}
+\minipargap
 \noindent\textbf{Two measurements of synthesized duration}\\*
 Let $E$ and $N$ be the sets of entering and non-entering vowel nuclei and $d_i$ the
 reference duration from the natural recording. The synthesized duration $\hat d_i$ was
@@ -272,7 +313,8 @@ averaged over five synthesis seeds. The metrics, computed with either measure, w
 \Delta\text{Gap} &= \tfrac{1}{|E|}\textstyle\sum_{i\in E}(\hat d_i\Mx-\hat d_i\Wx)
  - \tfrac{1}{|N|}\textstyle\sum_{i\in N}(\hat d_i\Mx-\hat d_i\Wx),
 \end{align}
-where NonET-VBias applies the same signed error to $N$. Positive ET-VBias indicates
+where ET-VBias is the entering-tone vowel-duration bias and NonET-VBias applies the same
+signed error to $N$. Positive ET-VBias indicates
 over-lengthening, and positive $\Delta$Bias an entering-specific excess. On identical
 tokens, $\Delta\text{Bias}\Mx-\Delta\text{Bias}\Wx=\Delta\text{Gap}$ holds exactly, so
 $\Delta$Gap quantifies how much of the model-assigned excess is attributable to the
@@ -283,18 +325,18 @@ non-entering vowels in 93 Sixian utterances and 290 and 1,774 in 89 Hailu uttera
 of them were also aligned in the synthesized speech. MCD was computed from CheapTrick
 spectral envelopes \cite{cheaptrick} (mel-cepstra excluding $c_0$) with dynamic time warping
 (DTW) \cite{dtw}; F0-RMSE was computed in semitones on DTW-aligned voiced frames.
-Utterance-level cluster bootstrap \cite{bootstrap} gave 95\% confidence intervals (CIs);
+Utterance-level cluster bootstrap \cite{bootstrap} gave 95\% CIs;
 for multi-seed models, seed-level $t$-intervals ($n=3$) are reported separately.\minipargap
 \noindent\textbf{Manual validation of the references}\\*
 A trained phonetician annotated held-out entering-tone vowels in natural speech (onset:
 stable periodicity and formant structure; offset: end of periodicity before stop closure).
-MFA and manual references agreed closely (Table~\ref{tab:manual}; MAE 5.5\,ms, $r=0.982$).
+MFA and manual references agreed closely (Table~\ref{tab:manual}; mean absolute error, MAE, 5.5\,ms; $r=0.982$).
 For the largest-scale models, the model-assigned bias (model-assigned minus reference
-duration) computed against the two references differed by only 1.4--3.1\,ms, so it did
-not depend on the reference aligner.
+duration) changed by only 1.4--3.1\,ms between the two references.
 \ifsecondannotator
 A second annotator (the first author) independently labeled 80 natural tokens (50 entering,
-30 non-entering): agreement with the phonetician was ICC(2,1) 0.917 (MAE 13.6\,ms), with
+30 non-entering): agreement with the phonetician, measured by the intraclass correlation coefficient
+ICC (2,1), was 0.917 (MAE 13.6\,ms), with
 the second annotator marking vowels 9.4\,ms longer on average.
 \fi
 Synthesized vowel boundaries were not manually validated; synthesized durations are
@@ -335,12 +377,7 @@ is reported on the re-run tokens. Measured on the waveforms, ET-VBias ranged fro
 $+1.2$\,ms. Nine of the ten $\Delta$Bias\,W intervals included zero, and the remaining one
 (Sixian 5\,h) was negative. $\Delta$Gap was 7.1--21.7\,ms with all CIs above zero: the
 model-assigned allocation overstated entering vowels more than non-entering vowels, and this
-difference accounted for the model-assigned excess. In Sixian 48\,h, for example,
-model-assigned durations exceeded waveform-measured durations by 27.1\,ms for entering
-vowels but by only 5.6\,ms for non-entering vowels; this $\Delta$Gap of $+21.5$\,ms
-accounted for nearly all of $\Delta$Bias\,M ($+23.5$\,ms), leaving $\Delta$Bias\,W at
-$+2.1$\,ms. Across conditions, the entering-vowel gap ranged from $+7.6$ to $+35.1$\,ms and
-the non-entering gap from $-1.1$ to $+19.1$\,ms. For entering vowels, $\hat d\Mx$ and $\hat d\Wx$ were only moderately
+difference accounted for the model-assigned excess. For entering vowels, $\hat d\Mx$ and $\hat d\Wx$ were only moderately
 correlated ($r=0.38$--$0.71$), so token-level model-assigned durations were not a reliable proxy for
 the realized durations.
 
@@ -382,8 +419,7 @@ ranged from $-4.5$ to $+6.3$\,ms; two of ten intervals excluded zero, both posit
 30\,h, Hailu 5\,h); the same regression on model-assigned durations gave $+0.9$ to
 $+20.0$\,ms, with eight of ten intervals above zero. The difference in relative bias (entering minus non-entering, as a
 percentage of reference duration) ranged from $-6.7$ to $+2.2$ points, with one interval
-excluding zero (negative). Reference entering vowels were shorter
-(median 80 vs.\ 130\,ms in Sixian; 70 vs.\ 130\,ms in Hailu), but 60--70\% of non-entering
+excluding zero (negative). Although reference entering vowels were shorter, 60--70\% of non-entering
 vowels fell within the 10th--90th percentile range of entering vowels. Restricting both
 categories to this range, no condition showed a significantly larger entering bias in
 either measure (waveform: $-15.2$ to $-5.4$\,ms, all intervals below zero), so the model-assigned excess is also compatible with a
@@ -393,7 +429,7 @@ general overestimation of short vowels.
 \label{sec:seeds}
 The utterance-level bootstrap intervals above reflect resampling of test utterances only;
 training-seed variability was assessed separately. For the three-seed models of the original
-benchmark, model-assigned ET-VBias (mean $\pm$ SD over seeds) was
+benchmark, model-assigned ET-VBias (mean $\pm$ standard deviation over seeds) was
 $+21.3\pm2.7$ (Sixian 48\,h), $+22.4\pm7.3$ (Hailu 47.2\,h), and $+20.1\pm12.6$\,ms (Sixian
 10\,h). The corresponding waveform means were $+0.3\pm3.5$ (seed-level 95\% $t$-interval
 $[-8.4,+9.1]$), $-1.3\pm0.4$ ($[-2.4,-0.3]$), and $+0.7\pm2.5$\,ms ($[-5.4,+6.8]$), and the
@@ -406,10 +442,7 @@ with the same procedure (Table~\ref{tab:arch}): VITS \cite{vits} trained from sc
 Raon-OpenTTS \cite{raon}, a 0.3B diffusion transformer without a duration predictor
 (pretrained on English, fine-tuned; 16\,kHz; total length from the speaker's rate); and
 XTTS v2 \cite{xtts}, which autoregressively generates speech tokens without a duration
-predictor (GPT fine-tuned; 94.8--99.0\% of outputs aligned). Raon-OpenTTS and XTTS v2
-expose no per-symbol durations, so only waveform-measured durations could be computed for
-them. All four systems showed a negative ET-VBias\,W ($-12.2$ to $-2.0$\,ms), and only
-VITS-Hailu showed a significantly positive $\Delta$Bias\,W (95\% CIs in brackets). Here
+predictor (GPT fine-tuned; 94.8--99.0\% of outputs aligned). Only VITS-Hailu showed a significantly positive $\Delta$Bias\,W (95\% CIs in brackets). Here
 Matcha-TTS was trained with a fixed 40k-step schedule.
 
 \begin{table}[H]
@@ -441,10 +474,7 @@ F0-RMSE alone cannot establish: both are computed after DTW alignment, which abs
 of the timing mismatch, whereas vowel-nucleus metrics evaluate duration directly. Several limitations apply. Synthesized durations were
 estimated with an aligner trained on natural speech, and synthesized boundaries were not
 manually validated. The mechanism behind the category-dependent gap (e.g., blank-frame
-allocation around stop closures) was not established. Whether the negative ET-VBias\,W
-in Table~\ref{tab:arch} reflects realized shortening or aligner behavior on synthesized
-speech also remains to be verified. Seed-level intervals rest on three seeds and
-are therefore wide. The benchmark covered four speakers;
+allocation around stop closures) was not established. The benchmark covered four speakers;
 the cross-architecture check was limited to 1\,h. Table~\ref{tab:auc} shows that vowel
 duration aids entering-tone classification in natural speech, but no listening test was conducted, so effects on perceived
 naturalness or tone identification remain untested.
@@ -453,13 +483,11 @@ naturalness or tone identification remain untested.
 \section{Conclusion}
 \label{sec:concl}
 Model-assigned durations from Matcha-TTS indicated a persistent entering-tone
-over-lengthening across ten low-resource Sixian and Hailu conditions (+5.6 to +35.0\,ms). When the same vowels
-were measured on the synthesized waveforms, the bias was near zero ($-6.2$ to $+1.2$\,ms) and no consistent
+over-lengthening across ten low-resource Sixian and Hailu conditions. When the same vowels
+were measured on the synthesized waveforms, the bias was near zero and no consistent
 entering-specific excess remained, across training seeds and four architectures; the
 discrepancy between the two measures was itself larger for entering vowels (by
-7.1--21.7\,ms). Entering-tone timing should therefore be evaluated on realized durations, which can
-be measured for any architecture, including models without an explicit duration
-predictor; manual validation of synthesized boundaries and perceptual tests remain future
+7.1--21.7\,ms). Entering-tone timing should therefore be evaluated on realized durations; manual validation of synthesized boundaries and perceptual tests remain future
 work.
 
 \par
